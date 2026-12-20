@@ -3,7 +3,7 @@
   "name": "Bethel Lingua",
   "short_name": "Lingua",
   "description": "Learn English, French, Lingala, Spanish, Swahili and Portuguese, a little every day.",
-  "start_url": "/learn",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
