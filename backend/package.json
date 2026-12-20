@@ -1,0 +1,29 @@
+{
+  "name": "bethel-lingua-backend",
+  "version": "1.0.0",
+  "description": "Bethel Lingua API: accounts, sign-in, progress sync and weekly leagues",
+  "main": "api/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "nodemon api/server.js",
+    "start": "node api/server.js",
+    "db:push": "prisma db push",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "2.8.5",
+    "dotenv": "16.4.7",
+    "express": "4.21.2",
+    "express-rate-limit": "7.4.1",
+    "helmet": "7.2.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "nodemon": "3.1.9",
+    "prisma": "5.22.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "/learn",
+  "name": "Bethel Lingua",
+  "short_name": "Lingua",
+  "description": "Learn English, French, Lingala, Spanish, Swahili and Portuguese, a little every day.",
+  "start_url": "/learn",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F3ED",
+  "theme_color": "#1F405C",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

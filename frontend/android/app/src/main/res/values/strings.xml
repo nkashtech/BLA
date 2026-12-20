@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bethel Lingua</string>
+    <string name="title_activity_main">Bethel Lingua</string>
+    <string name="package_name">org.bethelacademy.lingua</string>
+    <string name="custom_url_scheme">org.bethelacademy.lingua</string>
+</resources>

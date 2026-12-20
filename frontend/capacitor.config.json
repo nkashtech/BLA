@@ -1,0 +1,6 @@
+{
+  "appId": "org.bethelacademy.lingua",
+  "appName": "Bethel Lingua",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#F6F3ED" }
+}

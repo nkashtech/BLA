@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light theme: coastal luxury. Linen white, sand beige, pastel sea blue, deep harbour navy for text. */
+:root {
+  --canvas: 246 243 237; --surface: 255 255 255; --line: 228 221 208;
+  --ink: 24 43 61; --ink-soft: 72 92 111; --ink-muted: 98 113 128;
+  --sea: 110 152 186; --sea-deep: 47 93 128; --sea-ink: 24 43 61; --sea-soft: 200 220 236; --sea-mist: 232 241 248; --sea-text: 42 86 120;
+  --sand: 223 207 181; --sand-deep: 124 97 58; --sand-soft: 239 230 214; --sand-cream: 248 243 234;
+  --primary: 31 64 92; --on-primary: 255 255 255; --primary-press: 22 48 70;
+  --ok: 94 166 140; --ok-deep: 28 100 75; --ok-soft: 220 240 231;
+  --bad: 222 134 112; --bad-deep: 158 62 44; --bad-soft: 251 229 222;
+  --sun: 228 150 72; --sun-soft: 252 236 218;
+  --shadow: 24 43 61;
+  /* Liquid glass */
+  --glass: 255 255 255; --glass-a: .52; --glass-b: .22; --rim: .85; --rim-low: .25; --glass-blur: 22px;
+  /* ink-muted and sand-deep are dark enough for small text on white, linen and the soft blues (4.5:1 or more). */
+  color-scheme: light;
+}
+
+/* Dark theme: the sea at night, the sand kept warm. */
+html.dark, .dark {
+  --canvas: 9 18 27; --surface: 17 30 43; --line: 40 58 76;
+  --ink: 236 240 244; --ink-soft: 182 196 208; --ink-muted: 140 156 170;
+  --sea: 120 165 200; --sea-deep: 150 190 222; --sea-ink: 238 242 246; --sea-soft: 32 56 78; --sea-mist: 22 40 56; --sea-text: 166 202 230;
+  --sand: 96 84 64; --sand-deep: 226 204 166; --sand-soft: 48 44 37; --sand-cream: 22 30 38;
+  --primary: 190 216 236; --on-primary: 10 20 30; --primary-press: 140 180 210;
+  --ok: 104 190 158; --ok-deep: 146 218 190; --ok-soft: 24 56 47;
+  --bad: 232 144 124; --bad-deep: 246 172 154; --bad-soft: 66 34 29;
+  --sun: 240 172 104; --sun-soft: 60 43 26;
+  --shadow: 0 0 0;
+  --glass: 255 255 255; --glass-a: .10; --glass-b: .03; --rim: .28; --rim-low: .06;
+  color-scheme: dark;
+}
+
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; -webkit-tap-highlight-color: transparent; }
+body {
+  background: rgb(var(--canvas)); color: rgb(var(--ink));
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 15px;
+  transition: background-color .4s ease, color .4s ease;
+}
+h1, h2, h3 { letter-spacing: -0.025em; }
+.font-accent { letter-spacing: -0.01em; }
+::selection { background: rgb(var(--sea) / 0.3); color: inherit; }
+
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--sand)) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--sand)); border-radius: 99px; border: 3px solid rgb(var(--canvas)); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* The moving water behind every screen: soft blobs of sea, sand and shell drifting slowly. */
+.backdrop-blob { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: .9; will-change: transform; }
+.dark .backdrop-blob { opacity: .45; }
+
+@layer components {
+/* ---------- Liquid glass ----------
+     A translucent pane that blurs and brightens what is behind it, with light catching its rim:
+     a bright top edge, a soft inner glow, and a highlight sweeping from the top left. */
+  .liquid {
+    position: relative; isolation: isolate;
+    background: linear-gradient(150deg, rgb(var(--glass) / var(--glass-a)), rgb(var(--glass) / var(--glass-b)));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%); backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--rim)),
+      inset 0 -1px 0 rgb(255 255 255 / var(--rim-low)),
+      inset 0 0 24px rgb(255 255 255 / calc(var(--rim-low) * .8)),
+      0 1px 2px rgb(var(--shadow) / .05),
+      0 16px 40px -18px rgb(var(--shadow) / .28);
+  }
+  /* The rim: a thin border that is brightest at the top left and bottom right, like light through glass. */
+  .liquid::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+    background: linear-gradient(135deg, rgb(255 255 255 / var(--rim)), rgb(255 255 255 / var(--rim-low)) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / var(--rim-low)) 80%, rgb(255 255 255 / calc(var(--rim) * .7)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  /* The specular highlight. */
+  .liquid::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: radial-gradient(120% 70% at 10% 0%, rgb(255 255 255 / calc(var(--rim) * .45)), transparent 55%);
+  }
+  .liquid-strong { --glass-a: .72; --glass-b: .42; --glass-blur: 30px; }
+  .dark .liquid-strong { --glass-a: .14; --glass-b: .06; }
+  /* Tinted glass in the brand colours. */
+  .liquid-sea { background: linear-gradient(150deg, rgb(var(--sea-soft) / .75), rgb(var(--sea-mist) / .35)); }
+  .liquid-sand { background: linear-gradient(150deg, rgb(var(--sand-soft) / .8), rgb(var(--sand-cream) / .4)); }
+  .liquid-navy { background: linear-gradient(150deg, rgb(var(--primary) / .92), rgb(var(--primary) / .78)); color: rgb(var(--on-primary)); --rim: .45; --rim-low: .12; }
+  .dark .liquid-navy { --rim: .6; }
+  
+  /* A drop of glass: a glossy sphere, used for the lesson pearls on the path. */
+  .pearl {
+    position: relative; border-radius: 9999px;
+    background:
+      radial-gradient(60% 45% at 32% 26%, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 70%),
+      radial-gradient(80% 80% at 70% 80%, rgb(var(--pearl-shade, var(--sea-deep)) / .55), transparent 70%),
+      radial-gradient(circle at 50% 50%, rgb(var(--pearl, var(--sea))), rgb(var(--pearl-shade, var(--sea-deep))));
+    box-shadow:
+      inset 0 -6px 14px rgb(var(--pearl-shade, var(--sea-deep)) / .55),
+      inset 0 4px 10px rgb(255 255 255 / .55),
+      0 14px 26px -10px rgb(var(--pearl-shade, var(--sea-deep)) / .7),
+      0 0 0 6px rgb(var(--glass) / calc(var(--glass-a) * .9));
+  }
+
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-[15px] font-bold whitespace-nowrap
+      transition duration-300 ease-premium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sea focus-visible:ring-offset-canvas
+      active:scale-[.97] disabled:cursor-not-allowed;
+  }
+  .btn svg { @apply shrink-0 transition-transform duration-300 ease-premium; }
+  /* Glossy navy: a solid pill with a glass highlight across its top half. */
+  .btn-primary {
+    @apply btn text-primary-on hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-100;
+    background: linear-gradient(180deg, rgb(var(--primary) / .88), rgb(var(--primary)));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -2px 6px rgb(0 0 0 / .18), 0 12px 26px -12px rgb(var(--primary) / .9);
+  }
+  .btn-primary::before {
+    content: ''; position: absolute; inset: 1px 1px 50% 1px; border-radius: 9999px 9999px 40% 40% / 9999px 9999px 30% 30%;
+    background: linear-gradient(180deg, rgb(255 255 255 / .28), rgb(255 255 255 / 0)); pointer-events: none;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0; width: 40%; pointer-events: none; transform: translateX(-130%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent);
+  }
+  .btn-primary:hover::after { animation: sheen 1.1s cubic-bezier(0.22,1,0.36,1); }
+  .btn-primary:disabled { background: rgb(var(--line)); color: rgb(var(--ink-muted)); box-shadow: none; }
+  .btn-primary:disabled::before, .btn-primary:disabled::after { display: none; }
+  .btn-glass { @apply btn liquid text-ink hover:-translate-y-0.5; }
+  .btn-sand { @apply btn-glass; }
+  .btn-ghost { @apply btn-glass text-sea-text; }
+  .btn-ok { @apply btn text-white dark:text-[#0A141E]; background: linear-gradient(180deg, rgb(var(--ok-deep) / .9), rgb(var(--ok-deep))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 12px 26px -12px rgb(var(--ok-deep)); }
+  .btn-bad { @apply btn text-white dark:text-[#0A141E]; background: linear-gradient(180deg, rgb(var(--bad-deep) / .9), rgb(var(--bad-deep))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 12px 26px -12px rgb(var(--bad-deep)); }
+  .btn-sm { @apply px-4 py-2 text-[13px]; }
+  .btn-lg { @apply px-8 py-4 text-[16px]; }
+
+  .eyebrow { @apply inline-flex items-center gap-2.5 text-[11.5px] font-bold uppercase tracking-[0.2em] text-sand-deep; }
+  .h-section { @apply text-4xl font-extrabold leading-[1.05] text-sea-ink sm:text-5xl; }
+  .lead { @apply text-[17px] leading-relaxed text-ink-soft; }
+  .card { @apply liquid rounded-[28px] p-5; }
+  .input {
+    @apply liquid w-full rounded-2xl px-4 py-3 text-[16px] text-ink placeholder:text-ink-muted/80
+      transition duration-200 focus:outline-none focus:ring-4 focus:ring-sea/25 dark:[color-scheme:dark];
+  }
+  .label { @apply mb-1.5 block text-[13px] font-bold text-sea-ink; }
+  .chip { @apply liquid inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold text-ink; }
+
+  /* A choice in a lesson: a pane of glass that lifts on hover and sinks when pressed. */
+  .tile {
+    @apply liquid rounded-[22px] text-ink transition duration-200 ease-premium hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98]
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sea disabled:cursor-default disabled:hover:translate-y-0;
+  }
+  .tile-on { @apply ring-2 ring-sea text-sea-text; background: linear-gradient(150deg, rgb(var(--sea-soft) / .85), rgb(var(--sea-mist) / .5)); }
+  .tile-ok { @apply ring-2 ring-ok text-ok-deep; background: linear-gradient(150deg, rgb(var(--ok-soft) / .95), rgb(var(--ok-soft) / .6)); }
+  .tile-bad { @apply ring-2 ring-bad text-bad-deep; background: linear-gradient(150deg, rgb(var(--bad-soft) / .95), rgb(var(--bad-soft) / .6)); }
+}
+
+@keyframes sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(230%) skewX(-18deg); } }
+
+.dots { background-image: radial-gradient(rgb(var(--sea) / 0.22) 1.2px, transparent 1.2px); background-size: 18px 18px; }
+.grid > * { min-width: 0; }
+
+/* Bottom bars sit above the phone's home indicator. */
+.safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.safe-b-float { bottom: max(calc(env(safe-area-inset-bottom) + 10px), 14px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Flashcards: a card that turns over in 3D. */
+.flip { perspective: 1400px; }
+.flip-inner { position: relative; height: 100%; transition: transform .7s cubic-bezier(0.34,1.4,0.64,1); transform-style: preserve-3d; }
+.flip-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+
+/* Slingshot password: beads fly off the screen, a ring draws itself. */
+@keyframes bead-fling {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--fx, 0px), -240px) scale(.4) rotate(220deg); opacity: 0; }
+}
+@keyframes ring-draw { to { stroke-dashoffset: 0; } }
+
+/* The petal spinner: six petals turning and breathing, for "Sending" and "Checking". */
+@keyframes petals { to { transform: rotate(360deg); } }
+@keyframes petal { 0%, 100% { transform: rotate(var(--r)) translateY(-130%) scale(.75); opacity: .55; } 50% { transform: rotate(var(--r)) translateY(-150%) scale(1); opacity: 1; } }
+.petals { position: relative; animation: petals 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.petals > span { position: absolute; left: 50%; top: 50%; width: 30%; height: 44%; margin: -22% 0 0 -15%; border-radius: 50%;
+  transform-origin: 50% 50%; animation: petal 1.2s ease-in-out infinite; }
+
+/* Code boxes: a digit drops in. */
+@keyframes digit-in { 0% { transform: translateY(-40%) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.digit-in { animation: digit-in .35s cubic-bezier(0.34,1.56,0.64,1) both; }

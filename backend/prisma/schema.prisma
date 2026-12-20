@@ -1,0 +1,66 @@
+// Bethel Lingua's database: learners and their progress.
+generator client {
+  provider      = "prisma-client-js"
+  // rhel-openssl-3.0.x: Vercel's servers
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique @db.VarChar(191)
+  name         String    @db.VarChar(60)
+  passwordHash String    @db.VarChar(100)
+  // Changing the password bumps this, which signs out every older token.
+  tokenVersion Int       @default(0)
+  // Password reset: the SHA-256 of the emailed 6-digit code, when it stops working, and wrong tries so far.
+  resetHash    String?   @db.VarChar(64)
+  resetExpires DateTime?
+  resetTries   Int       @default(0)
+  // Settings
+  emailVerified  Boolean   @default(false)
+  twoFactor      Boolean   @default(false) // sign-in also needs a PIN sent by email
+  reminders      Boolean   @default(true)  // a daily email when the day's practice is not done yet
+  lastReminderAt DateTime?
+  pins           Pin[]
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  progress     Progress?
+
+  @@map("ling_users")
+}
+
+// The whole progress object the app keeps (see frontend/src/learn/store.jsx), plus the numbers the league sorts by.
+model Progress {
+  userId    Int      @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      String   @db.LongText
+  xp        Int      @default(0)
+  streak    Int      @default(0)
+  weekStart String   @default("") @db.VarChar(10)
+  weekXp    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([weekStart, weekXp])
+  @@map("ling_progress")
+}
+
+// One-time PINs sent by email: to verify the address ("verify") and for two-factor sign-in ("login").
+// Only the SHA-256 is kept. A PIN works for 15 minutes and allows 5 tries.
+model Pin {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String   @db.VarChar(10)
+  hash      String   @db.VarChar(64)
+  expires   DateTime
+  tries     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose])
+  @@map("ling_pins")
+}

@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.production
+dist
+.DS_Store
+frontend/dist
+frontend/public/downloads/*.apk
+frontend/android/app/build
+frontend/android/.gradle
+backend/ca.pem

@@ -1,0 +1,148 @@
+# Bethel Lingua
+
+A language-learning website in the style of Duolingo, made for **Bethel House of God Academy** and built with the same stack and layout as the Bethel Academy website:
+
+- **frontend/**: React 18, Vite, Tailwind CSS, React Router, lucide-react icons; Capacitor for the Android app
+- **backend/**: Node/Express, Prisma, MySQL (Aiven), Brevo for email: the same stack as Bethel Academy's API
+- English and French throughout, with the same `L('English', 'Français')` pattern as Bethel Academy's portal
+
+Six courses: **English, French, Lingala, Spanish, Swahili and Portuguese**. Each course has six units (greetings, family, food, numbers, places, everyday life): 24 lessons and 62 words and phrases.
+
+## Pages
+
+| Page | Path |
+|---|---|
+| Home (hero, languages, how it works, features, Bethel Academy) | `/` |
+| Choose a language, daily goal and name | `/learn/start` |
+| Learn home (greeting, continue card, courses, skills, lesson path) | `/learn` |
+| A lesson (`u` = unit, `l` = lesson; lesson 3 is the unit review) | `/learn/lesson/:u/:l` |
+| Practice (mistakes, mixed, listening) | `/learn/practice`, `/learn/practice/mistakes`, `/learn/practice/mix`, `/learn/practice/listen` |
+| Words (guidebook) | `/learn/words` |
+| League | `/learn/league` |
+| Profile, account, achievements and settings | `/learn/profile` |
+| Flashcards (flip and swipe) | `/learn/cards` |
+| Sign in, create an account, forgot password, verify email | `/login`, `/register`, `/forgot-password`, `/verify-email` |
+| Settings | `/learn/settings` |
+
+## What a learner gets
+
+- **Six exercise kinds**: picture cards, multiple choice (both directions), sentence building with word tiles, typing (with accent keys for French, Spanish and Portuguese), matching pairs, and listening.
+- **Hearts**: a mistake costs one; one comes back every 30 minutes, practice gives one back, or 100 gems refill them. Hearts can be turned off in Profile, which suits a classroom.
+- **XP, daily goal, streak, gems, weekly league, achievements**, and a review list built from the learner's mistakes.
+- **Listening**: Lingala and Swahili play recorded clips (see Pronunciation audio); English, French, Spanish and Portuguese use the device's own voices (the Web Speech API). Where there is neither, the listening exercises and speaker buttons are left out automatically.
+- Keyboard: `1`–`4` choose an answer, `Enter` checks and continues, `Backspace` takes back a word tile.
+- Light and dark themes, phone-first layout (bottom tabs on phones, side menu and right column on desktop).
+
+- **Accounts**: sign in from any device. Progress syncs to the database a moment after it changes; on sign-in, whichever copy (this device or the account) has more XP wins. Learning still works without an account.
+- **Real weekly league** for signed-in learners, with a podium; sample learners otherwise (the page says which).
+- **Pronunciation like Duolingo**: a full-speed button and a slow (snail) button on every word and phrase.
+- **Speaking exercises**: say a phrase aloud; the browser's speech recognition scores it (Chrome on Android and computers; not offered for Lingala, which recognisers do not support).
+- **Flashcards** that turn over in 3D and swipe left or right; **daily quests** that pay gems; **word of the day**; **combos** (3, 5, 8 in a row) with a buzz on Android phones.
+- **Slingshot password**: when creating an account, weak passwords get flung off the screen; a strong one curls into a ring.
+- **Email PINs** (6 digits, 15 minutes, 5 tries), sent through Brevo: to **verify the email** after sign-up, for **forgot password**, and for **two-step sign-in** when it is turned on. A welcome email follows verification.
+- **Reminders**: a daily email at 17:00 Central Africa Time for verified learners who have not practised that day (a Vercel cron job), plus an in-app streak nudge.
+- **Settings page** (`/learn/settings`): name, email verification, password, sign out (here or everywhere), two-step sign-in, reminder email, streak nudge, daily goal, sound, speaking exercises, hearts, pronunciation audio (recording page and voice credits), theme, language, the Android app, reset progress, delete account.
+
+## Change the content
+
+- **Words and phrases**: `frontend/src/content/courses.js`. One table holds every item in all six languages; lessons and exercises are built from it, so adding an item adds it to every course.
+- **Website wording and name**: `frontend/src/content/site.js`.
+- **Colours**: CSS variables at the top of `frontend/src/index.css` (pastel sea blue, sand beige, linen white, harbour navy text), named in `frontend/tailwind.config.js`.
+
+**Before going live, have a native speaker check the Lingala and Swahili items** (and ideally all six), as with any course content.
+
+## Pronunciation audio
+
+Words are read aloud from recorded clips first (`frontend/public/audio/<language>/`, listed in `frontend/public/audio/manifest.json` by the exact text they say), then the device's own voice. No phone or computer ships a Lingala voice, and Apple devices have no Swahili voice, so those two courses have clips for every word.
+
+- **Lingala, spoken by Congolese people**: where a native speaker has recorded a word, learners hear that person. The manifest gives each such clip as `{ "file", "who" }`, and Settings lists the speakers. The rest are generated (see below) until someone records them.
+- **Recording the rest** (`/learn/record`, linked from Settings → Pronunciation audio): a native speaker picks the language, taps the microphone beside each word, reads it, and downloads a `.zip`. Then:
+
+  ```bash
+  cd frontend
+  node scripts/import-audio.mjs ~/Downloads/lingua-ln-<name>.zip
+  ```
+
+  The script trims and evens out each take, saves it as `.m4a` (on a Mac, with `afconvert`; elsewhere with `ffmpeg`), credits the speaker in the manifest and bumps the manifest's `_version`, so phones and the offline copy fetch the new clips. Commit `frontend/public/audio` and redeploy.
+- **Playback**: clips are fetched whole and played from one audio element that the first tap unlocks (iPhones block sound otherwise, and Safari's byte-range requests break through a service worker). The slow button plays clips at 65% speed without lowering the voice.
+
+### Audio credits
+
+- Lingala recordings by Congolese speakers from [Lingua Libre](https://lingualibre.org) (Wikimedia Commons): **Durkheim Ikeisali** (Te, Moko, Mibale, Minei, Mitano, Motoba, Libwa, Zomi, Nzela) and **Valentin NVJ** (Ndako), CC BY-SA 4.0.
+- Other Lingala clips: generated with **VITS OpenBible Lingala** (multilingual-tts on Hugging Face, trained on a Lingala audio Bible from open.bible), CC BY-SA 4.0.
+- Swahili clips: generated with **VITS OpenBible Swahili** (multilingual-tts on Hugging Face), CC BY-SA 4.0.
+
+## Accounts and the database
+
+`backend/` keeps learners in three tables, `ling_users`, `ling_progress` and `ling_pins`, on the Aiven MySQL database. Passwords are bcrypt hashes; sign-in is a signed 30-day token, as on Bethel Academy. Changing or resetting a password signs out every older session.
+
+| API | |
+|---|---|
+| `POST /api/auth/register`, `/login`, `GET/PATCH /api/auth/me`, `POST /api/auth/password` | Accounts |
+| `POST /api/auth/forgot`, `/reset/check`, `/reset` | Forgot password by emailed 6-digit code (15 minutes, 5 tries) |
+| `POST /api/auth/verify/send`, `/verify` | Email verification PIN |
+| `POST /api/auth/login/verify`, `/login/resend` | Second step of two-step sign-in |
+| `PATCH /api/auth/settings`, `POST /api/auth/logout-everywhere`, `/delete` | Settings, sign out everywhere, delete account |
+| `GET /api/cron/reminders` | Daily reminder emails (Vercel cron, `Authorization: Bearer CRON_SECRET`) |
+| `GET/PUT /api/progress` | The learner's progress object |
+| `GET /api/league?week=YYYY-MM-DD` | This week's table |
+
+All secrets live in `backend/.env`, which git ignores (see `backend/.env.example`). Emails go through Brevo with the same key as Bethel Academy; outside production only addresses in `EMAIL_TEST_ALLOW` receive real email, the rest print to the console. **Rotate the Aiven database password** if it has ever been shared outside the Aiven console, and update `DATABASE_URL`.
+
+## Run locally
+
+Prerequisites: Node 18+.
+
+```bash
+cd backend
+npm install
+npx prisma db push          # creates the tables (first time only)
+npm run dev                 # API on http://localhost:3041
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                 # http://localhost:3040 (proxies /api to :3041)
+```
+
+`npm run build` writes the site to `frontend/dist/`. `frontend/vercel.json` sends every path to `index.html`, and `backend/vercel.json` serves the API, as on Bethel Academy.
+
+## Hosting (Vercel)
+
+Two Vercel projects in the **nkashtech** team, as on Bethel Academy:
+
+| Project | Folder | Address |
+|---|---|---|
+| `bethel-lingua` | `frontend/` | https://bethel-lingua.vercel.app |
+| `bethel-lingua-api` | `backend/` | https://bethel-lingua-api.vercel.app |
+
+The website forwards `/api/*` to the API (`frontend/vercel.json`), so the browser only ever talks to one address. The API's settings (`DATABASE_URL`, `JWT_SECRET`, `BREVO_*`, `CRON_SECRET`, `CLIENT_URL`) are in the Vercel project's Environment Variables, not in git. To deploy a change:
+
+```bash
+cd backend && vercel deploy --prod
+```
+
+```bash
+cd frontend && vercel deploy --prod
+```
+
+If the CLI says "fetch failed", prefix it with `NODE_OPTIONS=--dns-result-order=ipv4first` (this network has IPv6 trouble). When the school has its own domain, add it to the `bethel-lingua` project and to `CLIENT_URL` on the API.
+
+## Android app
+
+Two ways onto a phone:
+
+1. **Install from the website**: Chrome on Android offers "Install app" (the site is a PWA with an offline service worker). The Profile page and home page show the button.
+2. **APK**: built with Capacitor from the same code.
+
+```bash
+cd frontend
+VITE_API_URL=https://your-api.example.com npm run build   # where the API is hosted
+npx cap sync android
+cd android && ./gradlew assembleDebug                      # needs JDK 17 and the Android SDK
+```
+
+The APK is written to `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to `frontend/public/downloads/bethel-lingua.apk` and redeploy the website: the download button serves it from https://bethel-lingua.vercel.app/downloads/bethel-lingua.apk. The current APK is built with `VITE_API_URL=https://bethel-lingua.vercel.app`, so accounts work inside it. Without `VITE_API_URL` the app still works offline, with accounts switched off. For the Play Store, build a signed release (`./gradlew bundleRelease`) with your own signing key. If Gradle cannot download ("No route to host"), set `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true`.
