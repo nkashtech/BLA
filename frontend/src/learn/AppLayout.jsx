@@ -311,6 +311,10 @@ export default function AppLayout() {
           </div>
         </header>
 
+        {/* Between lg and xl there is no right column: the stats sit in a bar above the page, never over it */}
+        <div className="pointer-events-none sticky top-4 z-40 hidden justify-end px-6 pt-4 lg:flex xl:hidden">
+          <div className="liquid liquid-strong pointer-events-auto flex items-center rounded-full px-1.5 py-1"><CourseSwitch /><Stats /></div>
+        </div>
         <div className="mx-auto flex max-w-6xl gap-8 px-4 pb-32 pt-5 sm:px-6 lg:pb-12 lg:pt-6">
           <main key={pathname} className="min-w-0 flex-1 animate-page-in">
             <Outlet />
@@ -326,10 +330,6 @@ export default function AppLayout() {
             <LeagueCard />
             <WordOfTheDay />
           </aside>
-        </div>
-        {/* Between lg and xl the stats float at the top right instead */}
-        <div className="liquid fixed right-6 top-4 z-40 hidden rounded-full px-1.5 py-1 lg:flex xl:hidden">
-          <CourseSwitch /><Stats />
         </div>
       </div>
 

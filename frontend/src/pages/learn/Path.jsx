@@ -11,6 +11,7 @@ import { native as nativeApp, webPushOn, webPushSupport } from '../../learn/push
 import { meaningLang } from '../../learn/exercises'
 import { useCanSpeak } from '../../learn/speech'
 import { Quests, WordOfTheDay } from '../../learn/Daily'
+import { GoalCard, LeagueCard } from '../../learn/AppLayout'
 import { useAuth } from '../../learn/auth'
 
 // How far each pearl sits from the centre line, so the path winds like a shoreline (mirrored on every other unit).
@@ -336,7 +337,10 @@ export default function Path() {
       <Nudges />
       <Hero />
       <Glance />
-      <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr] xl:hidden">
+      {/* The right-hand column of wide screens, here on phones and tablets */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:hidden">
+        <GoalCard />
+        <LeagueCard />
         <Quests compact />
         <WordOfTheDay />
       </div>
