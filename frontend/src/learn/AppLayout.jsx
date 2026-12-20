@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, ChevronDown, Dumbbell, Flame, Gem, Heart, Home, Plus, Trophy, User } from 'lucide-react'
 import { languageName } from '../content/courses'
@@ -23,9 +23,12 @@ export const TABS = [
 const tabIndex = (path) => Math.max(0, TABS.findIndex((t) => (t.end ? path === t.to : path.startsWith(t.to))))
 
 // A small glass panel that opens under a button and closes on outside click or Escape.
+// It is nudged sideways so it always stays on screen, whatever column the button sits in.
 function Pop({ button, children, align = 'left', label, className = '' }) {
   const [open, setOpen] = useState(false)
+  const [shift, setShift] = useState(0)
   const ref = useRef(null)
+  const panel = useRef(null)
   useEffect(() => {
     if (!open) return
     const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
@@ -34,14 +37,31 @@ function Pop({ button, children, align = 'left', label, className = '' }) {
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
   }, [open])
+  useLayoutEffect(() => {
+    if (!open || !panel.current) { setShift(0); return }
+    const place = () => {
+      const r = panel.current.getBoundingClientRect()
+      const left = r.left - shift
+      const right = left + r.width
+      const gap = 12
+      const vw = document.documentElement.clientWidth
+      setShift(right > vw - gap ? vw - gap - right : left < gap ? gap - left : 0)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label} className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition hover:bg-white/40 dark:hover:bg-white/10 ${className}`}>
         {button}
       </button>
       {open && (
-        <div className={`liquid liquid-strong absolute top-full z-50 mt-3 w-[290px] animate-pop rounded-[28px] p-5 ${align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}>
-          {children(() => setOpen(false))}
+        <div
+          ref={panel} style={{ transform: shift ? `translateX(${shift}px)` : undefined }}
+          className={`liquid liquid-strong liquid-pop absolute top-full z-50 mt-3 w-[290px] max-w-[calc(100vw-24px)] rounded-[28px] p-5 ${align === 'right' ? 'right-0' : 'left-0'}`}
+        >
+          <div className={`animate-pop ${align === 'right' ? 'origin-top-right' : 'origin-top-left'}`}>{children(() => setOpen(false))}</div>
         </div>
       )}
     </div>

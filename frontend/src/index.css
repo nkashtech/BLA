@@ -83,6 +83,8 @@ h1, h2, h3 { letter-spacing: -0.025em; }
   }
   .liquid-strong { --glass-a: .72; --glass-b: .42; --glass-blur: 30px; }
   .dark .liquid-strong { --glass-a: .14; --glass-b: .06; }
+  /* Pop-over panels: nearly solid, so text behind them never shows through what they say. */
+  .liquid-pop { background: linear-gradient(150deg, rgb(var(--surface) / .97), rgb(var(--surface) / .92)); }
   /* Tinted glass in the brand colours. */
   .liquid-sea { background: linear-gradient(150deg, rgb(var(--sea-soft) / .75), rgb(var(--sea-mist) / .35)); }
   .liquid-sand { background: linear-gradient(150deg, rgb(var(--sand-soft) / .8), rgb(var(--sand-cream) / .4)); }
