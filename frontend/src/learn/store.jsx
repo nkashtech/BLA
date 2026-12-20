@@ -8,12 +8,18 @@ const KEY = 'blProgress'
 export const MAX_HEARTS = 5
 export const HEART_MINUTES = 30 // one heart comes back every half hour
 export const REFILL_COST = 100 // gems for a full set of hearts
+export const FREEZE_COST = 50 // gems for a streak freeze
+export const MAX_FREEZES = 2
+// Spaced review: after each right answer a word waits longer before it comes back (days, by strength 0–6).
+export const INTERVALS = [0, 1, 2, 4, 7, 15, 30]
 
 export const dayOf = (d = new Date()) => {
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayOf(d) }
+const addDays = (day, n) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); return dayOf(d) }
+const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 864e5)
 // Weeks start on Monday; leagues reset then.
 export const weekOf = (d = new Date()) => {
   const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7))
@@ -42,13 +48,22 @@ const fresh = () => ({
   mistakes: {}, // code → { itemId: count }
   perfect: 0, // lessons finished without a mistake
   lessons: 0, // lessons finished in all
-  settings: { sound: true, hearts: true, mic: true, nudge: true },
+  settings: { sound: true, hearts: true, mic: true, nudge: true, remindAt: '18:00' },
+  // The learner's profile: shown on the Profile page and, with an account, to others in the league.
+  profile: { avatar: 'parrot', bg: 'sea', frame: 'none', cover: 'tide', bio: '', country: '', reasons: [], speaks: [], photo: null },
+  srs: {}, // code → { itemId: { s: strength 0–6, due: day } } for spaced review
+  starred: {}, // code → [itemId] words the learner saved
+  freezes: 0, // streak freezes owned; one covers one missed day
+  frozen: [], // days a freeze covered
+  speedBest: {}, // code → best speed-round score
 })
+
+const merge = (s) => ({ ...fresh(), ...s, settings: { ...fresh().settings, ...s.settings }, profile: { ...fresh().profile, ...s.profile } })
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY))
-    if (s && s.version === 1) return { ...fresh(), ...s, settings: { ...fresh().settings, ...s.settings } }
+    if (s && s.version === 1) return merge(s)
   } catch { /* damaged or private mode */ }
   return fresh()
 }
@@ -66,7 +81,14 @@ function catchUp(s) {
   if (s.today.day !== dayOf()) next = { ...next, today: { day: dayOf(), xp: 0 } }
   if (s.quests?.day !== dayOf()) next = { ...next, quests: { day: dayOf(), lessons: 0, perfect: 0, practice: 0, combo: 0, claimed: [] } }
   if (s.week.start !== weekOf()) next = { ...next, week: { start: weekOf(), xp: 0 } }
-  if (s.lastDay && s.lastDay !== dayOf() && s.lastDay !== yesterday() && s.streak) next = { ...next, streak: 0 }
+  if (s.lastDay && s.lastDay !== dayOf() && s.lastDay !== yesterday() && s.streak) {
+    // Missed days: streak freezes cover them if there are enough, otherwise the streak starts again.
+    const missed = daysBetween(s.lastDay, dayOf()) - 1
+    if (missed > 0 && (s.freezes || 0) >= missed) {
+      const covered = Array.from({ length: missed }, (_, i) => addDays(s.lastDay, i + 1))
+      next = { ...next, freezes: s.freezes - missed, lastDay: yesterday(), frozen: [...(s.frozen || []), ...covered].slice(-30), days: [...s.days, ...covered].slice(-120) }
+    } else next = { ...next, streak: 0 }
+  }
   return next
 }
 
@@ -96,6 +118,14 @@ export function ProgressProvider({ children }) {
     setGoal: (goal) => update((s) => ({ ...s, goal })),
     setName: (name) => update((s) => ({ ...s, name: name.slice(0, 40) })),
     setSetting: (k, v) => update((s) => ({ ...s, settings: { ...s.settings, [k]: v } })),
+    setProfile: (patch) => update((s) => ({ ...s, profile: { ...s.profile, ...patch } })),
+    buyFreeze: () => update((s) => ((s.freezes || 0) >= MAX_FREEZES || s.gems < FREEZE_COST ? s : { ...s, gems: s.gems - FREEZE_COST, freezes: (s.freezes || 0) + 1 })),
+    toggleStar: (id, code) => update((s) => {
+      const c = code || s.course
+      const list = s.starred?.[c] || []
+      return { ...s, starred: { ...s.starred, [c]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } }
+    }),
+    setSpeedBest: (code, score) => update((s) => (score <= (s.speedBest?.[code] || 0) ? s : { ...s, speedBest: { ...s.speedBest, [code]: score } })),
     loseHeart: () => update((s) => {
       if (!s.settings.hearts) return s
       const hearts = Math.max(0, s.hearts - 1)
@@ -111,6 +141,10 @@ export function ProgressProvider({ children }) {
       missed.forEach((id) => { m[id] = (m[id] || 0) + 1 })
       // Getting a word right in practice takes it off the review list a step at a time.
       if (practice) right.forEach((id) => { if (m[id]) { m[id] -= 1; if (m[id] <= 0) delete m[id] } })
+      // Spaced review: right answers push a word further out, mistakes bring it back today.
+      const srs = { ...(s.srs?.[course] || {}) }
+      right.forEach((id) => { if (missed.includes(id)) return; const st = Math.min(6, (srs[id]?.s || 0) + 1); srs[id] = { s: st, due: addDays(today, INTERVALS[st]) } })
+      missed.forEach((id) => { srs[id] = { s: Math.max(0, (srs[id]?.s || 0) - 2), due: today } })
       let { streak, bestStreak } = s
       if (s.lastDay !== today) streak = s.lastDay === yesterday() ? s.streak + 1 : 1
       bestStreak = Math.max(bestStreak, streak)
@@ -121,7 +155,8 @@ export function ProgressProvider({ children }) {
         gems: s.gems + (practice ? 3 : 5) + (perfect ? 5 : 0),
         hearts: practice && s.settings.hearts ? Math.min(MAX_HEARTS, s.hearts + 1) : s.hearts,
         streak, bestStreak, lastDay: today,
-        days: s.days.includes(today) ? s.days : [...s.days, today].slice(-60),
+        days: s.days.includes(today) ? s.days : [...s.days, today].slice(-120),
+        srs: { ...s.srs, [course]: srs },
         today: { day: today, xp: s.today.xp + xp },
         history: Object.fromEntries(Object.entries({ ...s.history, [today]: (s.history?.[today] || 0) + xp }).sort().slice(-30)),
         week: { ...s.week, xp: s.week.xp + xp },
@@ -145,7 +180,7 @@ export function ProgressProvider({ children }) {
       return { ...s, gems: s.gems + q.gems, quests: { ...s.quests, claimed: [...s.quests.claimed, id] } }
     }),
     // Progress loaded from the learner's account replaces what is on this device.
-    replace: (data) => setState(catchUp({ ...fresh(), ...data, settings: { ...fresh().settings, ...data.settings } })),
+    replace: (data) => setState(catchUp(merge(data))),
     reset: () => setState(fresh()),
   }), [update])
 
@@ -185,6 +220,18 @@ export function unitDone(state, u, code = state.course) {
 }
 
 export const lessonItems = (u, l) => (l < 3 ? lessonsOf(units[u])[l] : units[u].items)
+
+// How well a word is known, 0–6 (0: not yet, or slipping). Learned words with no review yet count as 1.
+export const strengthOf = (state, id, code = state.course) => state.srs?.[code]?.[id]?.s ?? (learnedIds(state, code).includes(id) ? 1 : 0)
+
+// Learned words due for review today, most overdue first.
+export function dueIds(state, code = state.course) {
+  const today = dayOf()
+  const srs = state.srs?.[code] || {}
+  return learnedIds(state, code)
+    .filter((id) => !srs[id] || srs[id].due <= today)
+    .sort((a, b) => (srs[a]?.due || '').localeCompare(srs[b]?.due || '') || (srs[a]?.s || 0) - (srs[b]?.s || 0))
+}
 
 // Minutes until the next heart.
 export const nextHeartIn = (state) => Math.max(0, Math.ceil((state.heartsAt + HEART_MINUTES * 60000 - Date.now()) / 60000))

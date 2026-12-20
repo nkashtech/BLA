@@ -16,6 +16,8 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/progress', require('./routes/progress'));
 app.use('/api/league', require('./routes/league'));
 app.use('/api/cron', require('./routes/cron'));
+app.use('/api/push', require('./routes/push'));
+app.use('/api/users', require('./routes/users'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 

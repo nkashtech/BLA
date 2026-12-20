@@ -30,6 +30,7 @@ const VerifyEmail = page(() => import('./pages/VerifyEmail'))
 const Settings = page(() => import('./pages/learn/Settings'))
 const Cards = page(() => import('./pages/learn/Cards'))
 const Record = page(() => import('./pages/learn/Record'))
+const Speed = page(() => import('./pages/learn/Speed'))
 
 const TITLES = {
   '/learn': 'Learn',
@@ -45,6 +46,7 @@ const TITLES = {
   '/verify-email': 'Verify your email',
   '/learn/settings': 'Settings',
   '/learn/record': 'Record the words',
+  '/learn/speed': 'Speed round',
 }
 
 function ScrollManager() {
@@ -89,6 +91,7 @@ export default function App() {
         <Route path="learn/start" element={<Lazy><Start /></Lazy>} />
         <Route path="learn/lesson/:u/:l" element={<Lazy><Lesson /></Lazy>} />
         <Route path="learn/practice/:mode" element={<Lazy><Lesson practice /></Lazy>} />
+        <Route path="learn/speed" element={<Lazy><Speed /></Lazy>} />
         <Route path="learn" element={<Lazy><AppLayout /></Lazy>}>
           <Route index element={<Lazy><Path /></Lazy>} />
           <Route path="practice" element={<Lazy><Practice /></Lazy>} />

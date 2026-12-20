@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Bell, BookOpen, Download, KeyRound, LogOut, Mail, Mic, Palette, ShieldCheck, ShieldAlert, Smartphone, Trash2, User, Volume2 } from 'lucide-react'
+import { ArrowLeft, Bell, BellRing, BookOpen, Download, KeyRound, LogOut, Mail, Mic, Palette, ShieldCheck, ShieldAlert, Smartphone, Trash2, User, Volume2 } from 'lucide-react'
 import { Mascot, ThemeSwitch } from '../../components/ui'
 import { LangSwitch, useLang } from '../../learn/lang'
 import { useProgress } from '../../learn/store'
@@ -10,6 +10,7 @@ import { api } from '../../learn/api'
 import { setToken } from '../../learn/api'
 import GetApp from '../../learn/GetApp'
 import { useClips } from '../../learn/speech'
+import { disableLocal, disableWebPush, enableLocal, enableWebPush, localOn, native, sendTestPush, webPushOn, webPushSupport } from '../../learn/push'
 
 const GOALS = [10, 20, 30, 50]
 
@@ -41,6 +42,69 @@ export function Toggle({ on, onChange, label, disabled }) {
     >
       <span className={`liquid liquid-strong absolute top-1 h-6 w-6 rounded-full !bg-white transition-all duration-300 ease-spring ${on ? 'left-7' : 'left-1'}`} />
     </button>
+  )
+}
+
+// Push notifications: from the server on the website (needs an account), scheduled on the phone in the Android app.
+function PushRow() {
+  const { state, setSetting } = useProgress()
+  const { user } = useAuth()
+  const { L, lang } = useLang()
+  const [on, setOn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const support = webPushSupport()
+  useEffect(() => { (native ? localOn().then((g) => g && state.settings.notify !== false) : webPushOn()).then(setOn).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flip = async (v) => {
+    setBusy(true)
+    try {
+      if (native) {
+        if (v && !(await enableLocal())) throw new Error(L('Allow notifications for Bethel Lingua in your phone settings.', 'Autorisez les notifications de Bethel Lingua dans les réglages du téléphone.'))
+        if (!v) await disableLocal()
+        setSetting('notify', v)
+      } else if (v) await enableWebPush(lang)
+      else await disableWebPush()
+      setOn(v)
+      toast.success(v ? L('Notifications on 🔔', 'Notifications activées 🔔') : L('Notifications off', 'Notifications désactivées'))
+    } catch (err) { toast.error(err.message) } finally { setBusy(false) }
+  }
+  const test = async () => {
+    try { await sendTestPush(lang); toast.success(L('Sent! It should arrive in a moment.', 'Envoyée ! Elle arrive dans un instant.')) } catch (err) { toast.error(err.message) }
+  }
+
+  const label = L('Push notifications', 'Notifications push')
+  if (native) {
+    return (
+      <>
+        <Row label={label} hint={L('A daily nudge on this phone, skipped on days you have already practised.', 'Un petit rappel quotidien sur ce téléphone, sauté les jours où vous avez déjà pratiqué.')}>
+          <Toggle on={on} disabled={busy} onChange={flip} label={label} />
+        </Row>
+        {on && (
+          <Row label={L('Reminder time', 'Heure du rappel')}>
+            <input type="time" className="input !w-auto !py-2" value={state.settings.remindAt || '18:00'} onChange={(e) => e.target.value && setSetting('remindAt', e.target.value)} />
+          </Row>
+        )}
+      </>
+    )
+  }
+  if (support === 'ios-install') {
+    return <Row label={label} hint={L('On iPhone and iPad: tap Share, then “Add to Home Screen”, open Bethel Lingua from there and turn this on.', 'Sur iPhone et iPad : touchez Partager, puis « Sur l’écran d’accueil », ouvrez Bethel Lingua depuis là et activez ceci.')}><BellRing size={20} className="text-ink-muted" /></Row>
+  }
+  if (support !== 'ok') return <Row label={label} hint={L('This browser cannot show notifications. Try Chrome, Edge or Firefox.', 'Ce navigateur ne peut pas afficher de notifications. Essayez Chrome, Edge ou Firefox.')}><BellRing size={20} className="text-ink-muted" /></Row>
+  if (!user) {
+    return (
+      <Row label={label} hint={L('Sign in so we know when you have practised: we only remind you on days you have not.', 'Connectez-vous pour que nous sachions quand vous avez pratiqué : nous ne vous rappelons que les jours sans pratique.')}>
+        <Link to="/login?next=/learn/settings" className="btn-glass btn-sm">{L('Sign in', 'Connexion')}</Link>
+      </Row>
+    )
+  }
+  return (
+    <Row label={label} hint={L('Around 5 pm (Central Africa Time) on days you have not practised yet, on this device.', 'Vers 17 h (heure d’Afrique centrale) les jours sans pratique, sur cet appareil.')}>
+      <span className="flex items-center gap-2">
+        {on && <button type="button" onClick={test} className="btn-glass btn-sm"><BellRing size={14} />{L('Test', 'Tester')}</button>}
+        <Toggle on={on} disabled={busy} onChange={flip} label={label} />
+      </span>
+    </Row>
   )
 }
 
@@ -136,7 +200,8 @@ export default function Settings() {
       )}
 
       {/* Notifications */}
-      <Section icon={Bell} title={L('Reminders', 'Rappels')}>
+      <Section icon={Bell} title={L('Notifications and reminders', 'Notifications et rappels')}>
+        <PushRow />
         {user && (
           <Row label={L('Daily reminder email', 'Rappel quotidien par e-mail')} hint={verified ? L('At 5 pm (Central Africa Time) if you have not practised yet that day.', 'À 17 h (heure d’Afrique centrale) si vous n’avez pas encore pratiqué ce jour-là.') : L('Verify your email first to get reminders.', 'Vérifiez d’abord votre e-mail pour recevoir des rappels.')}>
             <Toggle on={user.reminders && verified} disabled={!verified} onChange={(v) => toggle('reminders', v)} label={L('Daily reminder email', 'Rappel quotidien')} />

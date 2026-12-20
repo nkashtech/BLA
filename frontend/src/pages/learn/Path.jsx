@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, BookOpen, Check, Dumbbell, Flame, Headphones, Layers, Lock, Play, Puzzle, Star, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, BellRing, Brain, BookOpen, Check, Dumbbell, Flame, Headphones, Layers, Lock, Play, Puzzle, Star, Trophy, Zap } from 'lucide-react'
 import { languageName, langByCode, lessonsOf, LESSONS_PER_UNIT, units } from '../../content/courses'
 import { Bar, Icon, LangBadge, Mascot } from '../../components/ui'
 import { useLang } from '../../learn/lang'
-import { courseShare, learnedIds, lessonStatus, nextLesson, unitDone, useProgress } from '../../learn/store'
+import { courseShare, dueIds, learnedIds, lessonStatus, nextLesson, unitDone, useProgress } from '../../learn/store'
+import Avatar from '../../components/Avatar'
+import { levelOf, titleOf } from '../../content/profile'
+import { native as nativeApp, webPushOn, webPushSupport } from '../../learn/push'
 import { meaningLang } from '../../learn/exercises'
 import { useCanSpeak } from '../../learn/speech'
 import { Quests, WordOfTheDay } from '../../learn/Daily'
@@ -28,10 +31,43 @@ function Nudges() {
   const { state } = useProgress()
   const { user } = useAuth()
   const { L } = useLang()
+  const { setSetting } = useProgress()
   const atRisk = state.settings.nudge !== false && state.streak > 0 && state.lastDay !== state.today.day
-  if (!atRisk && !(user && !user.emailVerified)) return null
+  const due = dueIds(state).length
+  const dismissed = state.settings.tips || {}
+  const hide = (k) => setSetting('tips', { ...dismissed, [k]: true })
+  const plainProfile = !dismissed.profile && state.lessons >= 1 && !state.profile.bio && !state.profile.photo && state.profile.avatar === 'parrot'
+  const [pushOff, setPushOff] = useState(false)
+  useEffect(() => {
+    if (dismissed.push || nativeApp || !user || webPushSupport() !== 'ok') return
+    webPushOn().then((on) => setPushOff(!on)).catch(() => {})
+  }, [user, dismissed.push])
+  const showDue = due >= 3 && state.lessons >= 2
+  if (!atRisk && !(user && !user.emailVerified) && !plainProfile && !pushOff && !showDue) return null
+  const Close = ({ k }) => <button type="button" onClick={(e) => { e.preventDefault(); hide(k) }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-white/50" aria-label={L('Dismiss', 'Masquer')}>×</button>
   return (
     <div className="mb-4 space-y-3">
+      {showDue && (
+        <Link to="/learn/practice/review" className="liquid flex animate-pop items-center gap-3 rounded-[24px] p-3 pr-4 ring-1 ring-[#b9a3ec]/50 transition hover:-translate-y-0.5" style={{ background: 'linear-gradient(150deg, rgb(233 224 251 / .9), rgb(233 224 251 / .45))' }}>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#8b6fd6] text-white"><Brain size={21} /></span>
+          <p className="min-w-0 flex-1 text-[14px] font-semibold text-ink">{L(`${due} words are ready for a quick refresh. Review them before they fade!`, `${due} mots sont prêts pour une petite révision, avant qu’ils ne s’effacent !`)}</p>
+          <ArrowRight size={18} className="text-[#6b4fb5]" />
+        </Link>
+      )}
+      {plainProfile && (
+        <Link to="/learn/profile" className="liquid liquid-sand flex animate-pop items-center gap-3 rounded-[24px] p-3 pr-2 transition hover:-translate-y-0.5">
+          <Avatar look={state.profile} size={44} />
+          <p className="min-w-0 flex-1 text-[14px] font-semibold text-ink">{L('Make your profile yours: pick an animal friend, a photo and a bio ✨', 'Personnalisez votre profil : un animal, une photo, une bio ✨')}</p>
+          <Close k="profile" />
+        </Link>
+      )}
+      {pushOff && (
+        <Link to="/learn/settings" className="liquid liquid-sea flex animate-pop items-center gap-3 rounded-[24px] p-3 pr-2 transition hover:-translate-y-0.5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-on"><BellRing size={20} /></span>
+          <p className="min-w-0 flex-1 text-[14px] font-semibold text-ink">{L('Turn on notifications and we’ll nudge you before your streak slips.', 'Activez les notifications : nous vous préviendrons avant que votre série ne s’arrête.')}</p>
+          <Close k="push" />
+        </Link>
+      )}
       {atRisk && (
         <div className="liquid flex animate-pop items-center gap-3 rounded-[24px] p-3 pr-4 ring-1 ring-sun/40" style={{ background: 'linear-gradient(150deg, rgb(var(--sun-soft) / .9), rgb(var(--sun-soft) / .5))' }}>
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-sun/80 to-sun text-[22px]">🔥</span>
@@ -49,6 +85,21 @@ function Nudges() {
   )
 }
 
+// The learner's level, with a thin bar to the next one; opens the profile.
+function LevelChip() {
+  const { state } = useProgress()
+  const { L, lang } = useLang()
+  const lv = levelOf(state.xp)
+  return (
+    <Link to="/learn/profile" className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/60 py-1 pl-1 pr-3 shadow-soft transition hover:-translate-y-0.5 dark:bg-white/10">
+      <Avatar look={state.profile} photo={state.profile.photo} name={state.name} size={26} ring={false} />
+      <span className="text-[12px] font-extrabold text-ink">{L('Lv', 'Niv.')} {lv.level}</span>
+      <span className="relative h-1.5 w-14 overflow-hidden rounded-full bg-ink/10"><span className="absolute inset-y-0 left-0 rounded-full bg-sun" style={{ width: `${lv.share * 100}%` }} /></span>
+      <span className="hidden text-[11.5px] font-semibold text-ink-muted sm:inline">{titleOf(lv.level, lang)}</span>
+    </Link>
+  )
+}
+
 function Hero() {
   const { state } = useProgress()
   const { L, T, lang } = useLang()
@@ -63,6 +114,7 @@ function Hero() {
       <div className="relative flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold capitalize text-ink-muted">{date}</p>
+          <LevelChip />
           <h1 className="mt-2 text-[32px] font-extrabold leading-[1.05] text-sea-ink sm:text-[44px]">
             {greeting(L)},<br />
             <span className="font-accent text-[40px] font-semibold italic text-sea-text sm:text-[54px]">{state.name || L('friend', 'l’ami')}</span>

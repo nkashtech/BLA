@@ -21,7 +21,11 @@ const checkPassword = (password, hash) => bcrypt.compare(password, hash);
 const signToken = (user) => jwt.sign({ sub: user.id, tv: user.tokenVersion }, secret(), { expiresIn: `${TOKEN_DAYS}d` });
 
 // What the app gets to know about an account.
-const userView = (u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt, emailVerified: u.emailVerified, twoFactor: u.twoFactor, reminders: u.reminders });
+const parseLook = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+const userView = (u) => ({
+  id: u.id, name: u.name, email: u.email, createdAt: u.createdAt, emailVerified: u.emailVerified, twoFactor: u.twoFactor, reminders: u.reminders,
+  bio: u.bio || '', country: u.country || '', look: parseLook(u.look), hasPhoto: !!(u.photoAt || u.photo), photoAt: u.photoAt || null,
+});
 
 async function authenticate(req, res, next) {
   try {
@@ -70,4 +74,4 @@ function readTicket(ticket) {
   } catch { throw new HttpError(401, 'This sign-in took too long. Please enter your password again.'); }
 }
 
-module.exports = { HttpError, authenticate, h, hashPassword, checkPassword, signToken, signTicket, readTicket, userView, password, email, name };
+module.exports = { parseLook, HttpError, authenticate, h, hashPassword, checkPassword, signToken, signTicket, readTicket, userView, password, email, name };

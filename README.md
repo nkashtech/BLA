@@ -43,6 +43,12 @@ Six courses: **English, French, Lingala, Spanish, Swahili and Portuguese**. Each
 - **Reminders**: a daily email at 17:00 Central Africa Time for verified learners who have not practised that day (a Vercel cron job), plus an in-app streak nudge.
 - **Settings page** (`/learn/settings`): name, email verification, password, sign out (here or everywhere), two-step sign-in, reminder email, streak nudge, daily goal, sound, speaking exercises, hearts, pronunciation audio (recording page and voice credits), theme, language, the Android app, reset progress, delete account.
 
+- **Profiles**: an animal avatar (24 to choose from) on a colour, or a photo (shrunk on the device), a cover, a bio, a country flag, reasons for learning and languages spoken. Frames for the avatar are earned with achievements. Levels (50, 150, 300 … XP) come with titles, and a practice calendar shows the last 17 weeks. Signed-in learners see each other's profiles by tapping a name in the league.
+- **Smart review** (spaced repetition): each word has a strength from 0 to 6. Right answers push it further out (1, 2, 4, 7, 15, 30 days) and mistakes bring it back. Practice → Smart review serves the words that are due, and the Words page shows each word's strength.
+- **Speed round** (`/learn/speed`): match as many words as possible in 60 seconds; a wrong answer costs 3 seconds. The best score is kept.
+- **Starred words**: star any word on the Words page, then practise just those. The Words page also filters to "needs practice".
+- **Streak freezes**: 50 gems each (up to 2). A freeze covers one missed day automatically and shows in ice blue on the calendar.
+- **Push notifications**: on the website, web push from the server (backend `lib/push.js`, sent by the daily cron to learners who have not practised that day; needs an account; on iPhone, only once the site is added to the Home Screen). In the Android app, reminders are scheduled on the phone itself at the time the learner picks (`@capacitor/local-notifications`), skipping days already done.
 ## Change the content
 
 - **Words and phrases**: `frontend/src/content/courses.js`. One table holds every item in all six languages; lessons and exercises are built from it, so adding an item adds it to every course.
@@ -74,7 +80,7 @@ Words are read aloud from recorded clips first (`frontend/public/audio/<language
 
 ## Accounts and the database
 
-`backend/` keeps learners in three tables, `ling_users`, `ling_progress` and `ling_pins`, on the Aiven MySQL database. Passwords are bcrypt hashes; sign-in is a signed 30-day token, as on Bethel Academy. Changing or resetting a password signs out every older session.
+`backend/` keeps learners in four tables, `ling_users` (with the public profile: bio, country, look, photo), `ling_progress`, `ling_pins` and `ling_push_subs` (one row per device with notifications on), on the Aiven MySQL database. Passwords are bcrypt hashes; sign-in is a signed 30-day token, as on Bethel Academy. Changing or resetting a password signs out every older session.
 
 | API | |
 |---|---|
@@ -119,7 +125,7 @@ Two Vercel projects in the **nkashtech** team, as on Bethel Academy:
 | `bethel-lingua` | `frontend/` | https://bethel-lingua.vercel.app |
 | `bethel-lingua-api` | `backend/` | https://bethel-lingua-api.vercel.app |
 
-The website forwards `/api/*` to the API (`frontend/vercel.json`), so the browser only ever talks to one address. The API's settings (`DATABASE_URL`, `JWT_SECRET`, `BREVO_*`, `CRON_SECRET`, `CLIENT_URL`) are in the Vercel project's Environment Variables, not in git. To deploy a change:
+The website forwards `/api/*` to the API (`frontend/vercel.json`), so the browser only ever talks to one address. The API's settings (`DATABASE_URL`, `JWT_SECRET`, `BREVO_*`, `CRON_SECRET`, `CLIENT_URL`, and for push notifications `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) are in the Vercel project's Environment Variables, not in git. The VAPID pair is in `backend/.env`; keep using the same pair, or every device has to turn notifications on again. To deploy a change:
 
 ```bash
 cd backend && vercel deploy --prod

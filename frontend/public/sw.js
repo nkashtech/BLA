@@ -2,7 +2,7 @@
 // Pages and the audio list: network first, the saved copy when offline. Files (scripts, styles, icons, audio clips):
 // saved on first use. Clips carry a version in their address (?v=), so new recordings replace old ones.
 // The API is never cached, and neither are requests for part of a file (Range), which only the network answers well.
-const CACHE = 'lingua-v2'
+const CACHE = 'lingua-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/audio/manifest.json']).catch(() => {})))
@@ -28,4 +28,29 @@ self.addEventListener('fetch', (e) => {
     if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)) }
     return r
   })))
+})
+
+// ---- Push notifications (reminders from the server; see backend/lib/push.js) ----
+self.addEventListener('push', (e) => {
+  let d = {}
+  try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data && e.data.text() } }
+  e.waitUntil(self.registration.showNotification(d.title || 'Bethel Lingua', {
+    body: d.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: d.tag || 'lingua',
+    renotify: false,
+    data: { url: d.url || '/learn' },
+  }))
+})
+
+// Tapping a notification opens the app (or brings an open tab to the front).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = new URL(e.notification.data?.url || '/learn', self.location.origin).href
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(self.location.origin))
+    if (open) { open.focus(); return open.navigate(url).catch(() => {}) }
+    return self.clients.openWindow(url)
+  }))
 })

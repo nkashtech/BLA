@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Check, Clock, Flame, Gem, Heart, Target, X, Zap } from 'lucide-react'
 import { LESSONS_PER_UNIT, lessonKey, units } from '../../content/courses'
 import { Backdrop, Bar, Mascot } from '../../components/ui'
+import Avatar from '../../components/Avatar'
+import { levelOf, titleOf } from '../../content/profile'
 import { WeekDots } from '../../learn/AppLayout'
 import { useAuth } from '../../learn/auth'
 import Exercise from '../../learn/Exercise'
@@ -10,7 +12,7 @@ import Speak from '../../learn/Speak'
 import { check, itemsOf, makeLesson, makePractice, meaningLang, solution } from '../../learn/exercises'
 import { useLang } from '../../learn/lang'
 import { canHear, hasVoice, sounds, speak, voicesReady } from '../../learn/speech'
-import { courseOf, learnedIds, lessonStatus, MAX_HEARTS, REFILL_COST, useProgress } from '../../learn/store'
+import { courseOf, dueIds, learnedIds, lessonStatus, MAX_HEARTS, REFILL_COST, useProgress } from '../../learn/store'
 
 const PRAISE = [
   ['Nicely done!', 'Bien joué !'], ['Great!', 'Super !'], ['Correct!', 'Correct !'], ['You got it!', 'Exactement !'], ['Lovely!', 'Très bien !'],
@@ -43,9 +45,11 @@ function Tile({ icon: I, label, value, tone, delay }) {
 function Results({ xp, accuracy, seconds, practice, perfect }) {
   const { state } = useProgress()
   const { user } = useAuth()
-  const { L } = useLang()
+  const { L, lang } = useLang()
   const navigate = useNavigate()
   const goalHit = state.today.xp >= state.goal
+  const lvNow = levelOf(state.xp)
+  const levelUp = levelOf(Math.max(0, state.xp - xp)).level < lvNow.level
   useEffect(() => { if (state.settings.sound) sounds.done() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = (e) => { if (e.key === 'Enter') navigate('/learn') }
@@ -68,6 +72,16 @@ function Results({ xp, accuracy, seconds, practice, perfect }) {
         <p className="lead mt-1">
           {goalHit ? L('Daily goal reached. Beautifully done.', 'Objectif du jour atteint. Magnifique.') : L('Every lesson brings the words closer.', 'Chaque leçon rapproche les mots.')}
         </p>
+        {levelUp && (
+          <div className="liquid liquid-sand mt-6 flex w-full animate-level-up items-center gap-4 rounded-[28px] p-4 text-left">
+            <Avatar look={state.profile} photo={state.profile.photo} name={state.name} size={60} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-sand-deep">{L('Level up!', 'Niveau supérieur !')}</p>
+              <p className="text-[22px] font-extrabold leading-tight text-sea-ink">{L('Level', 'Niveau')} {lvNow.level} 🎉</p>
+              <p className="text-[13px] font-semibold text-ink-soft">{titleOf(lvNow.level, lang)}</p>
+            </div>
+          </div>
+        )}
         <div className="mt-8 grid w-full grid-cols-3 gap-3">
           <Tile icon={Zap} label={L('XP', 'XP')} value={`+${xp}`} delay={150} tone={{ glow: 'from-sun/30', text: 'text-sun' }} />
           <Tile icon={Target} label={L('Accuracy', 'Précision')} value={`${accuracy}%`} delay={280} tone={{ glow: 'from-ok/30', text: 'text-ok-deep' }} />
@@ -136,8 +150,10 @@ export default function Lesson({ practice = false }) {
     voicesReady().then(() => {
       if (!live) return
       const c = { course, meaning: meaningLang(course, lang), canSpeak: hasVoice(course), canHear: canHear(course) && state.settings.mic !== false }
+      // review: words due in spaced review; starred: the learner's saved words; otherwise everything learned.
+      const ids = mode === 'review' ? dueIds(state, course) : mode === 'starred' ? (state.starred?.[course] || []) : learnedIds(state, course)
       const list = practice
-        ? makePractice(learnedIds(state, course), state.mistakes[course] || {}, c, { listening: mode === 'listen' })
+        ? makePractice(ids.length ? ids : learnedIds(state, course), mode === 'review' || mode === 'starred' ? {} : state.mistakes[course] || {}, c, { listening: mode === 'listen' })
         : makeLesson(u, l, c)
       const listToUse = mode === 'mistakes' && !Object.keys(state.mistakes[course] || {}).length ? makePractice(learnedIds(state, course), {}, c) : list
       setCtx(c); setQueue(listToUse); setTotal(listToUse.length)

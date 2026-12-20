@@ -18,18 +18,28 @@ export function AuthProvider({ children }) {
   const stateRef = useRef(state)
   stateRef.current = state
 
+  // The account's public profile mirrors the profile kept with progress, so others see it in the league.
+  const pushProfile = useCallback((p) => {
+    if (!p) return Promise.resolve()
+    const look = { avatar: p.avatar, bg: p.bg, frame: p.frame, cover: p.cover, reasons: p.reasons || [], speaks: p.speaks || [] }
+    return api('/auth/profile', { method: 'PATCH', body: { bio: p.bio || '', country: p.country || '', look, photo: p.photo || null } })
+      .then(({ user: u }) => setUser(u)).catch(() => {})
+  }, [])
+
   // Joins up this device's progress with the account's: whichever has more XP wins, the other is replaced.
   const join = useCallback(async (u) => {
     synced.current = false
     const { data } = await api('/progress')
     const local = stateRef.current
-    if (data && (data.xp || 0) >= (local.xp || 0)) replace({ ...data, name: data.name || u.name })
+    const serverWins = data && (data.xp || 0) >= (local.xp || 0)
+    if (serverWins) replace({ ...data, name: data.name || u.name })
     else {
       await api('/progress', { method: 'PUT', body: { data: { ...local, name: local.name || u.name } } })
       if (!local.name) setName(u.name)
     }
     synced.current = true
-  }, [replace, setName])
+    pushProfile(serverWins ? data.profile : local.profile)
+  }, [replace, setName, pushProfile])
 
   // Signed in from an earlier visit.
   useEffect(() => {
@@ -46,6 +56,16 @@ export function AuthProvider({ children }) {
     const t = setTimeout(() => { api('/progress', { method: 'PUT', body: { data: state } }).catch(() => {}) }, 1200)
     return () => clearTimeout(t)
   }, [state, user])
+
+  // Profile changes reach the account a moment later.
+  const profileJson = JSON.stringify(state.profile || {})
+  const firstProfile = useRef(true)
+  useEffect(() => {
+    if (firstProfile.current) { firstProfile.current = false; return }
+    if (!user || !synced.current) return
+    const t = setTimeout(() => pushProfile(stateRef.current.profile), 1500)
+    return () => clearTimeout(t)
+  }, [profileJson, user?.id, pushProfile]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Signs in with a token from the API: keeps it, then joins up progress.
   const adopt = useCallback(async (token, u, greet = true) => {

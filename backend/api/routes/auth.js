@@ -98,6 +98,30 @@ router.patch('/me', authenticate, h(async (req, res) => {
   res.json({ user: userView(user) });
 }));
 
+// The public profile: bio, country, look (avatar, colours, frame, cover, reasons) and an optional photo.
+// photo: a data URL of a small image (the app shrinks it first), or null to remove it; leave it out to keep it.
+const LOOK_KEYS = { avatar: 20, bg: 20, frame: 20, cover: 20, title: 40 };
+router.patch('/profile', authenticate, h(async (req, res) => {
+  const b = req.body || {};
+  const data = {};
+  if (typeof b.bio === 'string') data.bio = b.bio.trim().replace(/\s+/g, ' ').slice(0, 200);
+  if (typeof b.country === 'string') data.country = /^[A-Z]{2}$/.test(b.country) ? b.country : null;
+  if (b.look && typeof b.look === 'object') {
+    const look = {};
+    for (const [k, max] of Object.entries(LOOK_KEYS)) if (typeof b.look[k] === 'string') look[k] = b.look[k].slice(0, max);
+    for (const k of ['reasons', 'speaks']) if (Array.isArray(b.look[k])) look[k] = b.look[k].filter((x) => typeof x === 'string').slice(0, 8).map((x) => x.slice(0, 30));
+    data.look = JSON.stringify(look);
+  }
+  if (b.photo === null) { data.photo = null; data.photoAt = null; }
+  else if (typeof b.photo === 'string') {
+    if (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.photo) || b.photo.length > 200_000) throw new HttpError(400, 'That photo could not be used. Try a smaller picture.');
+    data.photo = b.photo;
+    data.photoAt = new Date();
+  }
+  const user = await prisma.user.update({ where: { id: req.user.id }, data });
+  res.json({ user: userView(user) });
+}));
+
 router.post('/password', authenticate, limiter, h(async (req, res) => {
   if (!(await checkPassword(String(req.body?.current || ''), req.user.passwordHash))) throw new HttpError(401, 'Your current password is not right.');
   const user = await prisma.user.update({

@@ -4,11 +4,14 @@ import { BookOpen, ChevronDown, Dumbbell, Flame, Gem, Heart, Home, Plus, Trophy,
 import { languageName } from '../content/courses'
 import { Backdrop, LangBadge, Logo, Mascot, Ring } from '../components/ui'
 import { useLang } from './lang'
-import { MAX_HEARTS, nextHeartIn, REFILL_COST, useProgress } from './store'
+import { FREEZE_COST, MAX_FREEZES, MAX_HEARTS, nextHeartIn, REFILL_COST, useProgress } from './store'
 import { daysLeft, leagueOf, useLeague } from './league'
 import { useAuth } from './auth'
 import { Quests, WordOfTheDay } from './Daily'
-import { Cloud, CloudOff } from 'lucide-react'
+import { Cloud, CloudOff, Snowflake } from 'lucide-react'
+import Avatar from '../components/Avatar'
+import { levelOf } from '../content/profile'
+import { native as nativeApp, scheduleLocal } from './push'
 
 export const TABS = [
   { to: '/learn', end: true, icon: Home, en: 'Learn', fr: 'Apprendre' },
@@ -45,7 +48,7 @@ function Pop({ button, children, align = 'left', label, className = '' }) {
   )
 }
 
-export function WeekDots({ days }) {
+export function WeekDots({ days, frozen = [] }) {
   const { lang } = useLang()
   const today = new Date()
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
@@ -55,13 +58,15 @@ export function WeekDots({ days }) {
       {labels.map((d, i) => {
         const day = new Date(monday); day.setDate(monday.getDate() + i)
         const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
-        const on = days.includes(key)
+        const ice = frozen.includes(key)
+        const on = days.includes(key) && !ice
         const isToday = day.toDateString() === today.toDateString()
         return (
           <div key={i} className="grid justify-items-center gap-1.5">
             <span className={`text-[11px] font-extrabold ${isToday ? 'text-sun' : 'text-ink-muted'}`}>{d}</span>
-            <span className={`grid h-8 w-8 place-items-center rounded-full ${on ? 'bg-gradient-to-b from-sun/80 to-sun text-white shadow-[inset_0_1px_0_rgb(255_255_255/.5),0_6px_12px_-6px_rgb(var(--sun))]' : isToday ? 'ring-2 ring-sun/60' : 'bg-ink/[.06]'}`}>
+            <span className={`grid h-8 w-8 place-items-center rounded-full ${ice ? 'bg-[#bfe3f7] text-sea-deep' : on ? 'bg-gradient-to-b from-sun/80 to-sun text-white shadow-[inset_0_1px_0_rgb(255_255_255/.5),0_6px_12px_-6px_rgb(var(--sun))]' : isToday ? 'ring-2 ring-sun/60' : 'bg-ink/[.06]'}`}>
               {on && <Flame size={15} className="fill-white" />}
+              {ice && <Snowflake size={15} />}
             </span>
           </div>
         )
@@ -72,7 +77,7 @@ export function WeekDots({ days }) {
 
 // Streak, gems and hearts, each with a glass panel behind it.
 export function Stats() {
-  const { state, refillHearts } = useProgress()
+  const { state, refillHearts, buyFreeze } = useProgress()
   const { L } = useLang()
   const studiedToday = state.lastDay === state.today.day
   return (
@@ -87,11 +92,21 @@ export function Stats() {
                 <p className="text-[13px] text-ink-soft">{studiedToday ? L('Done for today. See you tomorrow!', 'Fait pour aujourd’hui. À demain !') : L('A lesson today keeps it going.', 'Une leçon aujourd’hui pour continuer.')}</p>
               </div>
             </div>
-            <WeekDots days={state.days} />
+            <WeekDots days={state.days} frozen={state.frozen} />
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#e3f3fc] p-3 dark:bg-sea/15">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/80 text-sea-deep dark:bg-white/10"><Snowflake size={20} /></span>
+              <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-ink-soft">
+                <strong className="block text-[13.5px] text-ink">{L(`Streak freezes: ${state.freezes || 0}/${MAX_FREEZES}`, `Gels de série : ${state.freezes || 0}/${MAX_FREEZES}`)}</strong>
+                {L('A freeze keeps your streak safe on a day you miss.', 'Un gel protège votre série un jour où vous ne pratiquez pas.')}
+              </span>
+            </div>
+            <button type="button" disabled={(state.freezes || 0) >= MAX_FREEZES || state.gems < FREEZE_COST} onClick={buyFreeze} className="btn-glass btn-sm mt-2 w-full">
+              <Snowflake size={14} />{(state.freezes || 0) >= MAX_FREEZES ? L('You have the most you can hold', 'Vous en avez le maximum') : <>{L('Buy a freeze', 'Acheter un gel')} · <Gem size={13} /> {FREEZE_COST}</>}
+            </button>
           </>
         )}
       </Pop>
-      <Pop label={L('Gems', 'Gemmes')} button={<><Gem size={19} className="fill-sea/30 text-sea-deep" /><span className="text-[15px] font-extrabold text-sea-text">{state.gems}</span></>}>
+      <Pop align="right" label={L('Gems', 'Gemmes')} button={<><Gem size={19} className="fill-sea/30 text-sea-deep" /><span className="text-[15px] font-extrabold text-sea-text">{state.gems}</span></>}>
         {() => (
           <>
             <p className="text-xl font-extrabold text-sea-ink">{state.gems} {L('gems', 'gemmes')}</p>
@@ -205,12 +220,17 @@ export function LeagueCard() {
 // Who is signed in, or an invitation to save progress with an account.
 function AccountCard() {
   const { user } = useAuth()
+  const { state } = useProgress()
   const { L } = useLang()
+  const lv = levelOf(state.xp)
   if (user) {
     return (
       <Link to="/learn/profile" className="liquid liquid-sea mt-auto flex items-center gap-3 rounded-3xl p-3 transition hover:-translate-y-0.5">
-        <span className="pearl grid h-11 w-11 shrink-0 place-items-center text-[17px] font-extrabold text-white" style={{ '--pearl': '92 140 180', '--pearl-shade': '31 64 92' }}>{user.name.slice(0, 1).toUpperCase()}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-extrabold text-ink">{user.name}</span><span className="flex items-center gap-1 text-[12px] font-semibold text-ok-deep"><Cloud size={13} />{L('Progress saved', 'Progrès enregistrés')}</span></span>
+        <Avatar look={state.profile} photo={state.profile.photo} name={user.name} size={46} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-extrabold text-ink">{state.name || user.name}</span>
+          <span className="flex items-center gap-1 text-[12px] font-semibold text-ok-deep"><Cloud size={13} />{L(`Level ${lv.level} · saved`, `Niveau ${lv.level} · enregistré`)}</span>
+        </span>
       </Link>
     )
   }
@@ -227,8 +247,14 @@ function AccountCard() {
 
 export default function AppLayout() {
   const { state } = useProgress()
-  const { L } = useLang()
+  const { L, lang } = useLang()
   const { pathname } = useLocation()
+  // Android app: keep a week of reminders scheduled on the phone, skipping today once it is done.
+  const doneToday = state.lastDay === state.today.day
+  useEffect(() => {
+    if (!nativeApp || state.settings.notify === false || state.settings.notify === undefined) return
+    scheduleLocal({ at: state.settings.remindAt, doneToday, streak: state.streak, course: state.course, lang }).catch(() => {})
+  }, [doneToday, state.settings.notify, state.settings.remindAt, state.course, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!state.course) return <Navigate to="/learn/start" replace />
   const active = tabIndex(pathname)
 
@@ -295,7 +321,9 @@ export default function AppLayout() {
             <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `relative z-10 flex flex-col items-center gap-0.5 rounded-full py-2 text-[10.5px] font-bold transition ${isActive ? 'text-sea-text' : 'text-ink-muted'}`}>
               {({ isActive }) => (
                 <>
-                  <t.icon size={22} strokeWidth={isActive ? 2.5 : 2} className={`transition-transform duration-300 ease-spring ${isActive ? '-translate-y-px scale-110' : ''}`} />
+                  {t.to === '/learn/profile'
+                    ? <span className={`transition-transform duration-300 ease-spring ${isActive ? '-translate-y-px scale-110' : ''}`}><Avatar look={state.profile} photo={state.profile.photo} name={state.name} size={24} ring={false} /></span>
+                    : <t.icon size={22} strokeWidth={isActive ? 2.5 : 2} className={`transition-transform duration-300 ease-spring ${isActive ? '-translate-y-px scale-110' : ''}`} />}
                   {L(t.en, t.fr)}
                 </>
               )}

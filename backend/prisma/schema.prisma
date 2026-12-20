@@ -26,7 +26,16 @@ model User {
   twoFactor      Boolean   @default(false) // sign-in also needs a PIN sent by email
   reminders      Boolean   @default(true)  // a daily email when the day's practice is not done yet
   lastReminderAt DateTime?
+  lastPushAt     DateTime?
+  // Public profile: a short bio, a country (ISO code), the look (avatar, colours, frame, cover, reasons, as JSON)
+  // and an optional photo (a small data URL). Others see these in the league.
+  bio            String?   @db.VarChar(200)
+  country        String?   @db.VarChar(2)
+  look           String?   @db.Text
+  photo          String?   @db.MediumText
+  photoAt        DateTime? // when the photo last changed (lists read this instead of the photo itself)
   pins           Pin[]
+  pushSubs       PushSub[]
   createdAt    DateTime  @default(now())
   lastSeenAt   DateTime  @default(now())
   progress     Progress?
@@ -63,4 +72,19 @@ model Pin {
 
   @@index([userId, purpose])
   @@map("ling_pins")
+}
+
+// Web push subscriptions: one per browser or installed app the learner turned notifications on in.
+model PushSub {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique @db.VarChar(512)
+  p256dh    String   @db.VarChar(200)
+  auth      String   @db.VarChar(100)
+  lang      String   @default("en") @db.VarChar(2) // the site language on that device, for the wording
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("ling_push_subs")
 }

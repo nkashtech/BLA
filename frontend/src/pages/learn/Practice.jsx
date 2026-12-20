@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Dumbbell, Headphones, Heart, Layers, Puzzle } from 'lucide-react'
+import { ArrowRight, Brain, Dumbbell, Headphones, Heart, Layers, Puzzle, Star, Timer, Trophy } from 'lucide-react'
 import { itemById } from '../../content/courses'
 import { Mascot } from '../../components/ui'
 import { useLang } from '../../learn/lang'
-import { learnedIds, useProgress } from '../../learn/store'
+import { dueIds, learnedIds, useProgress } from '../../learn/store'
 import { meaningLang } from '../../learn/exercises'
 import { useCanSpeak } from '../../learn/speech'
 
@@ -15,7 +15,13 @@ export default function Practice() {
   const mistakes = Object.entries(state.mistakes[state.course] || {}).sort((a, b) => b[1] - a[1])
   const ml = meaningLang(state.course, lang)
 
+  const due = dueIds(state).length
+  const starred = (state.starred?.[state.course] || []).length
+  const best = state.speedBest?.[state.course] || 0
   const cards = [
+    { to: '/learn/practice/review', icon: Brain, tone: 'bg-[#e9e0fb] text-[#6b4fb5]', badge: due, en: ['Smart review', due ? `${due} word${due > 1 ? 's' : ''} ready to refresh, at just the right time` : 'All caught up. Come back tomorrow!'], fr: ['Révision intelligente', due ? `${due} mot${due > 1 ? 's' : ''} à rafraîchir, au bon moment` : 'Tout est à jour. Revenez demain !'], off: !due },
+    { to: '/learn/speed', icon: Timer, tone: 'bg-sun/20 text-sun', en: ['Speed round', best ? `60 seconds. Your best: ${best}` : 'How many words can you match in 60 seconds?'], fr: ['Contre la montre', best ? `60 secondes. Votre record : ${best}` : 'Combien de mots en 60 secondes ?'], off: false },
+    { to: '/learn/practice/starred', icon: Star, tone: 'bg-sand-soft text-sand-deep', badge: starred, en: ['Starred words', starred ? `${starred} word${starred > 1 ? 's' : ''} you saved` : 'Tap the star on any word in Words to save it'], fr: ['Mots favoris', starred ? `${starred} mot${starred > 1 ? 's' : ''} enregistré${starred > 1 ? 's' : ''}` : 'Touchez l’étoile d’un mot dans Mots pour l’enregistrer'], off: !starred },
     { to: '/learn/practice/mistakes', icon: Puzzle, tone: 'bg-bad-soft text-bad-deep', en: ['Review mistakes', `${mistakes.length} words and phrases you found hard`], fr: ['Revoir mes erreurs', `${mistakes.length} mots et phrases difficiles`], off: !mistakes.length },
     { to: '/learn/practice/mix', icon: Dumbbell, tone: 'bg-sea-mist text-sea-text', en: ['Mixed practice', 'A bit of everything you have learned'], fr: ['Révision mélangée', 'Un peu de tout ce que vous avez appris'], off: !learned },
     { to: '/learn/cards', icon: Layers, tone: 'bg-sand-soft text-sand-deep', en: ['Flashcards', 'Turn the card, swipe if you knew it'], fr: ['Cartes', 'Retournez la carte, glissez si vous saviez'], off: false },
@@ -41,7 +47,10 @@ export default function Practice() {
           const [t, s] = L(c.en, c.fr)
           const body = (
             <>
-              <span className={`liquid grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${c.tone}`}><c.icon size={26} /></span>
+              <span className={`liquid relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${c.tone}`}>
+                <c.icon size={26} />
+                {c.badge > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[11px] font-extrabold text-white shadow">{c.badge}</span>}
+              </span>
               <span className="min-w-0 flex-1"><span className="block text-2xl font-extrabold text-sea-ink">{t}</span><span className="block text-[14px] text-ink-soft">{s}</span></span>
               {!c.off && <ArrowRight className="text-sea-text" />}
             </>

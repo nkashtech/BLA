@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import { weekOf } from './store'
+import { AVATARS, BGS } from '../content/profile'
 
 // The weekly league. Until Bethel Lingua is linked to Bethel Academy accounts there are no other real learners,
 // so the table is filled with sample learners whose XP grows steadily through the week. The page says so.
@@ -32,9 +33,12 @@ export function table(state) {
   const through = Math.min(1, (Date.now() - start.getTime()) / (7 * 864e5))
   const others = [...NAMES].sort(() => r() - 0.5).slice(0, 9).map((name) => {
     const pace = 40 + Math.floor(r() * 260) // XP by the end of the week
-    return { name, xp: Math.round(pace * (0.08 + 0.92 * through)), you: false }
+    // Sample learners get a cute look of their own, the same every visit.
+    let h = 0; for (const c of name) h = (h * 33 + c.charCodeAt(0)) >>> 0
+    const look = { avatar: AVATARS[h % AVATARS.length].id, bg: BGS[(h >>> 5) % BGS.length].id }
+    return { name, xp: Math.round(pace * (0.08 + 0.92 * through)), you: false, look, sample: true }
   })
-  const rows = [...others, { name: state.name || 'You', xp: state.week.xp, you: true }]
+  const rows = [...others, { name: state.name || 'You', xp: state.week.xp, you: true, look: state.profile, photo: state.profile?.photo }]
   return rows.sort((a, b) => b.xp - a.xp || (a.you ? -1 : 1))
 }
 
@@ -59,7 +63,7 @@ export function useLeague(state, user) {
     return () => { live = false; clearTimeout(t) }
   }, [user, week, state.week.xp])
   if (!user || !remote) return { rows: table(state), real: false }
-  const me = { name: state.name || user.name, xp: state.week.xp, streak: state.streak, you: true }
+  const me = { id: user.id, name: state.name || user.name, xp: state.week.xp, streak: state.streak, you: true, look: state.profile, photo: state.profile?.photo, country: state.profile?.country }
   const rows = [...remote.filter((r) => !r.you), ...(me.xp > 0 || !remote.length ? [me] : [])].sort((a, b) => b.xp - a.xp)
   return { rows, real: true }
 }

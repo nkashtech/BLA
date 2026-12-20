@@ -68,7 +68,7 @@ export default function Home() {
           <div className="animate-fade-up">
             <span className="chip text-sand-deep"><span className="h-2 w-2 rounded-full bg-ok" />{T(home.hero.eyebrow)}</span>
             <h1 className="mt-6 text-[40px] font-extrabold leading-[1.05] text-sea-ink [text-wrap:balance] sm:text-[52px] lg:text-[50px] xl:text-[60px]">
-              {L('Speak with', 'Parlez au')} <span className="whitespace-nowrap font-accent text-[50px] font-semibold italic leading-none text-sea-text sm:text-[64px] lg:text-[62px] xl:text-[74px]">{L('the world,', 'monde,')}</span><br /> {L('one calm lesson at a time', 'une leçon paisible à la fois')}
+              {L('Speak with', 'Parlez au')} <span className="whitespace-nowrap font-accent text-[50px] font-semibold italic leading-none text-sea-text sm:text-[64px] lg:text-[62px] xl:text-[74px]">{L('the world,', 'monde,')}</span><br /> {L('one calm lesson', 'une leçon paisible')} <span className="whitespace-nowrap">{L('at a time', 'à la fois')}</span>
             </h1>
             <p className="lead mt-6 max-w-xl">{T(home.hero.sub)}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
