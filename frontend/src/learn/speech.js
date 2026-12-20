@@ -24,13 +24,15 @@ const tagOf = (v) => v.lang.toLowerCase().replace('_', '-')
 let clips = {}
 let clipVersion = ''
 const clipSubs = new Set()
-if (typeof window !== 'undefined') {
-  fetch(`${import.meta.env.BASE_URL}audio/manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((m) => {
+// Settles once the clip list has loaded (or failed), so a lesson knows whether Lingala and Swahili can be heard.
+const clipsLoaded = typeof window === 'undefined' ? Promise.resolve() : fetch(`${import.meta.env.BASE_URL}audio/manifest.json`, { cache: 'no-cache' })
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((m) => {
     clipVersion = String(m?._version || '')
     clips = Object.fromEntries(Object.entries(m || {}).filter(([k]) => !k.startsWith('_')))
     clipSubs.forEach((fn) => fn())
-  }).catch(() => {})
-}
+  })
+  .catch(() => {})
 const clipFor = (text, code) => {
   const c = clips[code]?.[text.trim()]
   return typeof c === 'string' ? c : c?.file
@@ -227,13 +229,16 @@ export const sounds = {
   done: () => { tone([[523, 0, 0.16], [659, 0.12, 0.16], [784, 0.24, 0.16], [1047, 0.36, 0.4]]); buzz([20, 40, 20, 40, 60]) },
 }
 
-// Voices load a moment after the page opens (Chrome loads them late). Resolves once they are in, or after a short wait.
+// Voices load a moment after the page opens (Chrome loads them late), and the clip list arrives over the network.
+// Resolves once both are in, or after a short wait, so lessons only decide about audio when they can know.
 export function voicesReady(wait = 800) {
-  return new Promise((resolve) => {
+  const voices = new Promise((resolve) => {
     if (!synth || synth.getVoices().length) { resolve(); return }
     const t = setTimeout(resolve, wait)
     synth.addEventListener?.('voiceschanged', () => { clearTimeout(t); resolve() }, { once: true })
   })
+  const list = Promise.race([clipsLoaded, new Promise((r) => setTimeout(r, 4000))])
+  return Promise.all([voices, list])
 }
 export const hasVoice = canSay
 
