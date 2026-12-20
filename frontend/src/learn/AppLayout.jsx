@@ -23,7 +23,8 @@ export const TABS = [
 const tabIndex = (path) => Math.max(0, TABS.findIndex((t) => (t.end ? path === t.to : path.startsWith(t.to))))
 
 // A small glass panel that opens under a button and closes on outside click or Escape.
-// It is nudged sideways so it always stays on screen, whatever column the button sits in.
+// On phones it spans the whole top bar, like a sheet (the wrapper is not positioned there, so the panel sizes to the
+// bar). On larger screens it hangs under its button and is nudged sideways so it always stays on screen.
 function Pop({ button, children, align = 'left', label, className = '' }) {
   const [open, setOpen] = useState(false)
   const [shift, setShift] = useState(0)
@@ -52,14 +53,14 @@ function Pop({ button, children, align = 'left', label, className = '' }) {
     return () => window.removeEventListener('resize', place)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="sm:relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label} className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition hover:bg-white/40 dark:hover:bg-white/10 ${className}`}>
         {button}
       </button>
       {open && (
         <div
           ref={panel} style={{ transform: shift ? `translateX(${shift}px)` : undefined }}
-          className={`liquid liquid-strong liquid-pop absolute top-full z-50 mt-3 w-[290px] max-w-[calc(100vw-24px)] rounded-[28px] p-5 ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`liquid liquid-strong liquid-pop absolute inset-x-0 top-full z-50 mt-2.5 rounded-[28px] p-5 sm:inset-x-auto sm:mt-3 sm:w-[290px] sm:max-w-[calc(100vw-24px)] ${align === 'right' ? 'sm:right-0' : 'sm:left-0'}`}
         >
           <div className={`animate-pop ${align === 'right' ? 'origin-top-right' : 'origin-top-left'}`}>{children(() => setOpen(false))}</div>
         </div>
