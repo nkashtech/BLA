@@ -74,7 +74,7 @@ Words are read aloud from recorded clips first (`frontend/public/audio/<language
 
 ### Audio credits
 
-- Lingala recordings by Congolese speakers from [Lingua Libre](https://lingualibre.org) (Wikimedia Commons): **Durkheim Ikeisali** (Te, Moko, Mibale, Minei, Mitano, Motoba, Libwa, Zomi, Nzela) and **Valentin NVJ** (Ndako), CC BY-SA 4.0.
+- Lingala recordings by native speakers, CC BY-SA 4.0 unless noted: the **Goethe-Institut Cameroon** African Pronunciation project, via Wikimedia Commons (Mbote, Matondo, Mbisi, Nalingi yo, Moko, Mibale, Misato, Minei, Mitano, Motoba, Libwa, Zomi); and from [Lingua Libre](https://lingualibre.org): **Durkheim Ikeisali** (Te, Nzela), **Valentin NVJ** (Ndako), **BamLifa** (Loso) and **Lingabo** (Mai, CC0).
 - Other Lingala clips: generated with **VITS OpenBible Lingala** (multilingual-tts on Hugging Face, trained on a Lingala audio Bible from open.bible), CC BY-SA 4.0.
 - Swahili clips: generated with **VITS OpenBible Swahili** (multilingual-tts on Hugging Face), CC BY-SA 4.0.
 

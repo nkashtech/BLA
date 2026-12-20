@@ -1,8 +1,14 @@
 {
- "_version": "202612202038",
+ "_version": "202612202100",
  "ln": {
-  "Mbote": "ln/hello.m4a",
-  "Matondo": "ln/thanks.m4a",
+  "Mbote": {
+   "file": "ln/hello.m4a",
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
+  },
+  "Matondo": {
+   "file": "ln/thanks.m4a",
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
+  },
   "Palado": "ln/please.m4a",
   "Ee": "ln/yes.m4a",
   "Te": {
@@ -26,10 +32,19 @@
   "Mwasi": "ln/woman.m4a",
   "Molakisi": "ln/teacher.m4a",
   "Nazali moyekoli": "ln/student.m4a",
-  "Mai": "ln/water.m4a",
+  "Mai": {
+   "file": "ln/water.m4a",
+   "who": "Lingabo (Lingua Libre)"
+  },
   "Mapa": "ln/bread.m4a",
-  "Loso": "ln/rice.m4a",
-  "Mbisi": "ln/fish.m4a",
+  "Loso": {
+   "file": "ln/rice.m4a",
+   "who": "BamLifa (Lingua Libre)"
+  },
+  "Mbisi": {
+   "file": "ln/fish.m4a",
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
+  },
   "Mosuni": "ln/meat.m4a",
   "Mbuma": "ln/fruit.m4a",
   "Kafe": "ln/coffee.m4a",
@@ -39,34 +54,37 @@
   "Nalingi mai": "ln/wantwater.m4a",
   "Moko": {
    "file": "ln/n1.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Mibale": {
    "file": "ln/n2.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
-  "Misato": "ln/n3.m4a",
+  "Misato": {
+   "file": "ln/n3.m4a",
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
+  },
   "Minei": {
    "file": "ln/n4.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Mitano": {
    "file": "ln/n5.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Motoba": {
    "file": "ln/n6.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Nsambo": "ln/n7.m4a",
   "Mwambe": "ln/n8.m4a",
   "Libwa": {
    "file": "ln/n9.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Zomi": {
    "file": "ln/n10.m4a",
-   "who": "Durkheim Ikeisali (Lingua Libre)"
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
   },
   "Ndako": {
    "file": "ln/house.m4a",
@@ -92,7 +110,10 @@
   "Koloba": "ln/speak.m4a",
   "Butu malamu": "ln/goodnight.m4a",
   "Tokomonana lobi": "ln/seeyou.m4a",
-  "Nalingi yo": "ln/love.m4a"
+  "Nalingi yo": {
+   "file": "ln/love.m4a",
+   "who": "Goethe-Institut Cameroon, African Pronunciation project"
+  }
  },
  "sw": {
   "Jambo": "sw/hello.m4a",
