@@ -12,6 +12,7 @@ import { Cloud, CloudOff, Snowflake } from 'lucide-react'
 import Avatar from '../components/Avatar'
 import { levelOf } from '../content/profile'
 import { native as nativeApp, scheduleLocal } from './push'
+import { AppBanner } from './GetApp'
 
 export const TABS = [
   { to: '/learn', end: true, icon: Home, en: 'Learn', fr: 'Apprendre' },
@@ -318,6 +319,7 @@ export default function AppLayout() {
         </div>
         <div className="mx-auto flex max-w-6xl gap-8 px-4 pb-32 pt-5 sm:px-6 lg:pb-12 lg:pt-6">
           <main key={pathname} className="min-w-0 flex-1 animate-page-in">
+            <AppBanner />
             <Outlet />
           </main>
           {/* Right column on wide screens */}

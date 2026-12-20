@@ -5,7 +5,7 @@ import { languageName, languages, totalLessons, totalWords, units } from '../con
 import { Bar, Icon, LangBadge, Mascot, Reveal } from '../components/ui'
 import { useLang } from '../learn/lang'
 import { useProgress } from '../learn/store'
-import GetApp from '../learn/GetApp'
+import GetApp, { GetAppButton } from '../learn/GetApp'
 
 // A phone showing a lesson, drawn in HTML so it stays sharp and follows the theme.
 function PhoneMock() {
@@ -76,6 +76,7 @@ export default function Home() {
                 {state.course ? L('Continue learning', 'Continuer') : L('Start learning, free', 'Commencer gratuitement')}<ArrowRight size={18} />
               </Link>
               <a href="#languages" className="btn-glass btn-lg">{L('See the languages', 'Voir les langues')}</a>
+              <GetAppButton className="btn-glass btn-lg" />
             </div>
             <div className="liquid mt-10 inline-flex items-center gap-4 rounded-full py-2 pl-2 pr-5">
               <div className="flex -space-x-2">

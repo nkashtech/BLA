@@ -9,6 +9,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener('appinstalled', () => { deferred = null; subs.forEach((f) => f()) })
 }
 
+// An Android phone or tablet in a browser (not inside our own app): where the app can be installed.
+export const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '')
+
 export const isInstalled = () => typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || !!window.Capacitor?.isNativePlatform?.())
 
 export function useInstall() {
