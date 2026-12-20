@@ -17,7 +17,10 @@ self.addEventListener('activate', (e) => {
 const networkFirst = (req, key = req) => fetch(req).then((r) => {
   if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(key, copy)) }
   return r
-}).catch(() => caches.match(key, { ignoreSearch: true }))
+}).catch(() => caches.match(key, { ignoreSearch: true }).then((hit) => hit || offline()))
+
+// When there is no connection and no saved copy, a short page says so (instead of the browser's error).
+const offline = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bethel Lingua</title><body style="font-family:system-ui;text-align:center;padding:3rem 1rem;color:#1d3a52"><h1>You are offline</h1><p>Check your connection and try again.</p><button onclick="location.reload()">Try again</button></body>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
@@ -27,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
     if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)) }
     return r
-  })))
+  }).catch(() => Response.error())))
 })
 
 // ---- Push notifications (reminders from the server; see backend/lib/push.js) ----

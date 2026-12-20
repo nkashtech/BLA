@@ -12,7 +12,7 @@ export const useAuth = () => useContext(AuthContext)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(() => !getToken())
-  const { state, replace, setName } = useProgress()
+  const { state, replace, setName, reset } = useProgress()
   const { L } = useLang()
   const synced = useRef(false) // true once this device's progress and the account's have been joined up
   const stateRef = useRef(state)
@@ -83,6 +83,22 @@ export function AuthProvider({ children }) {
     return adopt(r.token, r.user)
   }, [adopt])
 
+  // Signing out saves the latest progress to the account, then clears this device, so the next person here starts fresh
+  // (and their account is never overwritten with someone else's progress). If the save fails, progress stays here.
+  const logout = useCallback(async () => {
+    let saved = !synced.current
+    if (synced.current) {
+      try { await api('/progress', { method: 'PUT', body: { data: stateRef.current } }); saved = true } catch { saved = false }
+    }
+    setToken(null); setUser(null); synced.current = false
+    if (saved) {
+      reset()
+      toast(L('Signed out. Your progress is saved in your account.', 'Déconnecté. Vos progrès sont enregistrés dans votre compte.'))
+    } else {
+      toast.error(L('Signed out, but your latest progress could not be saved, so it stays on this device. Sign in again when you are online.', 'Déconnecté, mais vos derniers progrès n’ont pas pu être enregistrés : ils restent sur cet appareil. Reconnectez-vous une fois en ligne.'))
+    }
+  }, [reset, L])
+
   const value = useMemo(() => ({
     user, ready,
     login: (email, password) => start('/auth/login', { email, password }),
@@ -93,11 +109,11 @@ export function AuthProvider({ children }) {
     sendVerify: () => api('/auth/verify/send', { method: 'POST' }),
     verifyEmail: async (code) => { const { user: u } = await api('/auth/verify', { method: 'POST', body: { code } }); setUser(u); return u },
     updateSettings: async (patch) => { const { user: u } = await api('/auth/settings', { method: 'PATCH', body: patch }); setUser(u); return u },
-    deleteAccount: async (password) => { await api('/auth/delete', { method: 'POST', body: { password } }); setToken(null); setUser(null); synced.current = false },
-    logout: () => { setToken(null); setUser(null); synced.current = false; toast(L('Signed out. Your progress stays on this device.', 'Déconnecté. Vos progrès restent sur cet appareil.')) },
+    deleteAccount: async (password) => { await api('/auth/delete', { method: 'POST', body: { password } }); setToken(null); setUser(null); synced.current = false; reset() },
+    logout,
     changePassword: async (current, next) => { const { token } = await api('/auth/password', { method: 'POST', body: { current, next } }); setToken(token) },
     rename: async (name) => { const { user: u } = await api('/auth/me', { method: 'PATCH', body: { name } }); setUser(u) },
-  }), [user, ready, start, adopt, L])
+  }), [user, ready, start, adopt, logout, reset, L])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
