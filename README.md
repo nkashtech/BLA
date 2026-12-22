@@ -3,7 +3,7 @@
 A language-learning website in the style of Duolingo, made for **Bethel House of God Academy** and built with the same stack and layout as the Bethel Academy website:
 
 - **frontend/**: React 18, Vite, Tailwind CSS, React Router, lucide-react icons; Capacitor for the Android app
-- **backend/**: Node/Express, Prisma, MySQL (Aiven), Brevo for email: the same stack as Bethel Academy's API
+- **backend/**: Node/Express, Prisma, Postgres (Supabase), Brevo for email: the same stack as Bethel Academy's API
 - English and French throughout, with the same `L('English', 'Français')` pattern as Bethel Academy's portal
 
 Six courses: **English, French, Lingala, Spanish, Swahili and Portuguese**. Each course has six units (greetings, family, food, numbers, places, everyday life): 24 lessons and 62 words and phrases.
@@ -80,7 +80,7 @@ Words are read aloud from recorded clips first (`frontend/public/audio/<language
 
 ## Accounts and the database
 
-`backend/` keeps learners in four tables, `ling_users` (with the public profile: bio, country, look, photo), `ling_progress`, `ling_pins` and `ling_push_subs` (one row per device with notifications on), on the Aiven MySQL database. Passwords are bcrypt hashes; sign-in is a signed 30-day token, as on Bethel Academy. Changing or resetting a password signs out every older session.
+`backend/` keeps learners in four tables, `ling_users` (with the public profile: bio, country, look, photo), `ling_progress`, `ling_pins` and `ling_push_subs` (one row per device with notifications on), in Postgres on Supabase: the project shared with Bethel Academy, Bethel Music, Gabon Tourism and Bethel Books, in this app's own schema, `bethel_lingua`. `DATABASE_URL` is the pooled address (port 6543, `?pgbouncer=true&connection_limit=1&schema=bethel_lingua`) and `DIRECT_URL` the direct one (port 5432) for `npx prisma db push`; always keep `schema=bethel_lingua`, because `public` belongs to Bethel Books. The app moved from Aiven MySQL on 22 December 2026, when Aiven ended its free plan and switched the database off, so accounts made before then are not here. New accounts are numbered from 100001: a sign-in token holds only the account's number, so an old token must never match a new account (and the old accounts can still be brought back under their own numbers). Passwords are bcrypt hashes; sign-in is a signed 30-day token, as on Bethel Academy. Changing or resetting a password signs out every older session.
 
 | API | |
 |---|---|
@@ -93,7 +93,7 @@ Words are read aloud from recorded clips first (`frontend/public/audio/<language
 | `GET/PUT /api/progress` | The learner's progress object |
 | `GET /api/league?week=YYYY-MM-DD` | This week's table |
 
-All secrets live in `backend/.env`, which git ignores (see `backend/.env.example`). Emails go through Brevo with the same key as Bethel Academy; outside production only addresses in `EMAIL_TEST_ALLOW` receive real email, the rest print to the console. **Rotate the Aiven database password** if it has ever been shared outside the Aiven console, and update `DATABASE_URL`.
+All secrets live in `backend/.env`, which git ignores (see `backend/.env.example`). Emails go through Brevo with the same key as Bethel Academy; outside production only addresses in `EMAIL_TEST_ALLOW` receive real email, the rest print to the console.
 
 ## Run locally
 
@@ -125,7 +125,7 @@ Two Vercel projects in the **nkashtech** team, as on Bethel Academy:
 | `bethel-lingua` | `frontend/` | https://bethel-lingua.vercel.app |
 | `bethel-lingua-api` | `backend/` | https://bethel-lingua-api.vercel.app |
 
-The website forwards `/api/*` to the API (`frontend/vercel.json`), so the browser only ever talks to one address. The API's settings (`DATABASE_URL`, `JWT_SECRET`, `BREVO_*`, `CRON_SECRET`, `CLIENT_URL`, and for push notifications `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) are in the Vercel project's Environment Variables, not in git. The VAPID pair is in `backend/.env`; keep using the same pair, or every device has to turn notifications on again. To deploy a change:
+The website forwards `/api/*` to the API (`frontend/vercel.json`), so the browser only ever talks to one address. The API's settings (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `BREVO_*`, `CRON_SECRET`, `CLIENT_URL`, and for push notifications `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) are in the Vercel project's Environment Variables, not in git. The VAPID pair is in `backend/.env`; keep using the same pair, or every device has to turn notifications on again. To deploy a change:
 
 ```bash
 cd backend && vercel deploy --prod

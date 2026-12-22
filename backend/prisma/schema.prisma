@@ -5,9 +5,12 @@ generator client {
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
+// Postgres on Supabase, in this app's own schema (?schema=bethel_lingua): the project is shared with other apps.
+// DATABASE_URL is the pooled address the app uses (port 6543, pgbouncer=true); DIRECT_URL (port 5432) is for db push.
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -32,7 +35,7 @@ model User {
   bio            String?   @db.VarChar(200)
   country        String?   @db.VarChar(2)
   look           String?   @db.Text
-  photo          String?   @db.MediumText
+  photo          String?   @db.Text
   photoAt        DateTime? // when the photo last changed (lists read this instead of the photo itself)
   pins           Pin[]
   pushSubs       PushSub[]
@@ -47,7 +50,7 @@ model User {
 model Progress {
   userId    Int      @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  data      String   @db.LongText
+  data      String   @db.Text
   xp        Int      @default(0)
   streak    Int      @default(0)
   weekStart String   @default("") @db.VarChar(10)
